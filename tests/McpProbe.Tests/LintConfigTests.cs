@@ -158,7 +158,7 @@ public sealed class LintConfigTests : IDisposable
     [Fact]
     public void Discover_FindsTheFileInTheStartDirectoryAndInParents()
     {
-        var file = Touch("repo/mcpprobe.json");
+        var file = Touch(Path.Combine("repo", "mcpprobe.json"));
         Directory.CreateDirectory(_dir.File(Path.Combine("repo", "src", "server")));
         Directory.CreateDirectory(_dir.File(Path.Combine("repo", ".git")));
 
@@ -169,8 +169,8 @@ public sealed class LintConfigTests : IDisposable
     [Fact]
     public void Discover_NearestFileWins()
     {
-        Touch("repo/mcpprobe.json");
-        var nearer = Touch("repo/src/mcpprobe.json");
+        Touch(Path.Combine("repo", "mcpprobe.json"));
+        var nearer = Touch(Path.Combine("repo", "src", "mcpprobe.json"));
         Directory.CreateDirectory(_dir.File(Path.Combine("repo", "src", "server")));
 
         Assert.Equal(nearer, LintConfig.Discover(_dir.File(Path.Combine("repo", "src", "server"))));
@@ -181,7 +181,7 @@ public sealed class LintConfigTests : IDisposable
     [InlineData(false)]
     public void Discover_StopsAtTheRepositoryRoot_GitFolderOrWorktreeFile(bool gitIsAFolder)
     {
-        Touch("outer/mcpprobe.json");
+        Touch(Path.Combine("outer", "mcpprobe.json"));
         var repo = _dir.File(Path.Combine("outer", "repo"));
         var inner = Path.Combine(repo, "src");
         Directory.CreateDirectory(inner);
@@ -195,7 +195,7 @@ public sealed class LintConfigTests : IDisposable
         }
 
         Assert.Null(LintConfig.Discover(inner));
-        var inRoot = Touch("outer/repo/mcpprobe.json");
+        var inRoot = Touch(Path.Combine("outer", "repo", "mcpprobe.json"));
         Assert.Equal(inRoot, LintConfig.Discover(inner));
     }
 

@@ -97,7 +97,7 @@ public sealed class CliLintConfigTests : IDisposable
     public async Task ConfigFlag_UsesThatFileAndNeedsItToExist()
     {
         Write("mcpprobe.json", """{"lint":{"failOn":"none"}}""");
-        var other = Write("ci/lint.json", """{"lint":{"ignore":[{"rule":"MCPP003"}]}}""");
+        var other = Write(Path.Combine("ci", "lint.json"), """{"lint":{"ignore":[{"rule":"MCPP003"}]}}""");
         var file = Surface(Tool("search", Undescribed));
 
         var (exit, output, error) = await LintAsync("--from-file", file, "--config", other);
