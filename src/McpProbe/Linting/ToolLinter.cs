@@ -61,6 +61,14 @@ public static class ToolLinter
             throw new ArgumentOutOfRangeException(nameof(options), "MinToolDescriptionWords can't be negative.");
         }
 
+        foreach (var suppression in options.Suppressions)
+        {
+            if (suppression is null || (suppression.RuleId is null && suppression.ToolPattern is null))
+            {
+                throw new ArgumentException("Every suppression needs a RuleId or a ToolPattern. To hide everything, set FailOn to None.", nameof(options));
+            }
+        }
+
         var findings = new List<LintFinding>();
         var parameterNames = new List<(string Tool, string Path, string Name)>();
 
@@ -89,14 +97,16 @@ public static class ToolLinter
             options,
             findings);
 
-        var ordered = findings
-            .OrderByDescending(f => f.Severity)
-            .ThenBy(f => f.ToolName, StringComparer.Ordinal)
-            .ThenBy(f => f.ParameterName ?? string.Empty, StringComparer.Ordinal)
-            .ThenBy(f => f.RuleId, StringComparer.Ordinal)
-            .ToList();
-        return new LintReport(ordered, options.FailOn);
+        var (active, suppressed, unused) = LintSuppression.Apply(findings, options.Suppressions, options);
+        return new LintReport(Order(active), options.FailOn, Order(suppressed), unused);
     }
+
+    private static List<LintFinding> Order(List<LintFinding> findings) => findings
+        .OrderByDescending(f => f.Severity)
+        .ThenBy(f => f.ToolName, StringComparer.Ordinal)
+        .ThenBy(f => f.ParameterName ?? string.Empty, StringComparer.Ordinal)
+        .ThenBy(f => f.RuleId, StringComparer.Ordinal)
+        .ToList();
 
     private static void LintProperties(Walk walk, JsonNode? schema, string? prefix)
     {

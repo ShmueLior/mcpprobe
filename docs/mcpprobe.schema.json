@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ShmueLior/mcpprobe/main/docs/mcpprobe.schema.json",
+  "title": "mcpprobe.json",
+  "description": "Settings for 'mcpprobe lint'. Flags on the command line override this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "lint": {
+      "description": "Settings for 'mcpprobe lint'.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "description": "Lowest severity that makes lint exit 1. Same as --fail-on. Default: warning.",
+          "$ref": "#/$defs/severity"
+        },
+        "strict": {
+          "description": "Also run the schema-portability rules MCPP009-MCPP012. Same as --strict.",
+          "type": "boolean"
+        },
+        "nested": {
+          "description": "Also check nested object properties and array items. Same as --nested.",
+          "type": "boolean"
+        },
+        "minDescriptionLength": {
+          "description": "Minimum tool description length for MCPP002. Same as --min-description-length. Default: 20.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "minDescriptionWords": {
+          "description": "Words that exempt a short tool description from MCPP002. Default: 4. Set 0 to check length only.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules": {
+          "description": "Severity per rule id, same as --rule. A flag overrides only the rule it names.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/ruleId"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/severity"
+          }
+        },
+        "ignore": {
+          "description": "Findings to hide. Each entry hides the findings that match every field it sets. Hidden findings never fail the run.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "rule"
+                ]
+              },
+              {
+                "required": [
+                  "tool"
+                ]
+              }
+            ],
+            "properties": {
+              "rule": {
+                "description": "A rule id, for example MCPP005.",
+                "$ref": "#/$defs/ruleId"
+              },
+              "tool": {
+                "description": "Tool name pattern. * matches any run of characters, ? matches one. Case-sensitive.",
+                "type": "string",
+                "minLength": 1
+              },
+              "parameter": {
+                "description": "Parameter pattern, for example city, address.zip, stops[].city or inputSchema.properties.city. Same wildcards as tool.",
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "description": "Why the finding is accepted. Not evaluated.",
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "severity": {
+      "enum": [
+        "none",
+        "info",
+        "warning",
+        "error"
+      ]
+    },
+    "ruleId": {
+      "enum": [
+        "MCPP001",
+        "MCPP002",
+        "MCPP003",
+        "MCPP004",
+        "MCPP005",
+        "MCPP006",
+        "MCPP007",
+        "MCPP009",
+        "MCPP010",
+        "MCPP011",
+        "MCPP012",
+        "MCPP013",
+        "MCPP014",
+        "MCPP015",
+        "MCPP016"
+      ]
+    }
+  }
+}
