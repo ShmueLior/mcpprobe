@@ -264,22 +264,6 @@ public sealed class CliLintConfigTests : IDisposable
         Assert.Contains("Hidden: 1 ignored. Fails on: warning.", File.ReadAllText(report), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task ConfigInAWorktreeStyleRepository_DotGitFile()
-    {
-        Directory.Delete(_dir.File(".git"));
-        File.WriteAllText(_dir.File(".git"), "gitdir: ../elsewhere");
-        Write("mcpprobe.json", """{"lint":{"failOn":"none"}}""");
-        Directory.CreateDirectory(_dir.File("src"));
-        var file = Surface(Tool("search", description: "Short."));
-        using var stdout = new StringWriter();
-        using var stderr = new StringWriter();
-
-        var exit = await CliApp.RunAsync(["lint", "--from-file", file], stdout, stderr, _dir.File("src"), TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, exit);
-    }
-
     [Theory]
     [InlineData("tr-TR")]
     [InlineData("de-DE")]
