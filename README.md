@@ -14,7 +14,7 @@ Test kit for MCP servers built with the [MCP C# SDK](https://github.com/modelcon
 
 Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8 and .NET 10, on ModelContextProtocol 2.4.0.
 
-> Status: 0.3.0-preview on NuGet. The API may change before 1.0.
+> Status: 0.4.0-preview on NuGet. The API may change before 1.0.
 
 ![mcpprobe CLI: snapshot a server, lint it, then catch a breaking tool-surface change](docs/demo.gif)
 
@@ -152,7 +152,7 @@ MCPP013-MCPP016 run by default and use `FailOn` like MCPP001-MCPP007. They are k
 Write a snapshot once and commit it, then check it in CI:
 
 ```bash
-dotnet tool install --global McpProbe.Cli --version 0.3.0-preview
+dotnet tool install --global McpProbe.Cli --version 0.4.0-preview
 
 mcpprobe snapshot --stdio "dotnet run --project src/MyServer" --out mcp-tools.json
 mcpprobe diff     --stdio "dotnet run --project src/MyServer" --baseline mcp-tools.json
@@ -168,7 +168,7 @@ Exit codes: `0` passed, `1` check failed (breaking change or lint findings), `2`
 
 ### HTML report
 
-`lint` and `diff` take `--report <file>` to also write a self-contained HTML page (inline CSS, no scripts): a banner, a one-line summary and, when there are findings or changes, a table. It is not in 0.3.0-preview; it comes with the next release. The text report on stdout and the exit code do not change, the file is written whether the check passed or failed (exit `0` or `1`), and nothing is written on a usage or connection error (exit `2`). In code, use `LintReport.ToHtml()` and `ToolSurfaceDiff.ToHtml()`.
+`lint` and `diff` take `--report <file>` to also write a self-contained HTML page (inline CSS, no scripts): a banner, a one-line summary and, when there are findings or changes, a table. The text report on stdout and the exit code do not change, the file is written whether the check passed or failed (exit `0` or `1`), and nothing is written on a usage or connection error (exit `2`). In code, use `LintReport.ToHtml()` and `ToolSurfaceDiff.ToHtml()`.
 
 ```bash
 mcpprobe lint --stdio "dotnet run --project src/MyServer" --report mcp-lint.html
@@ -214,7 +214,7 @@ jobs:
             10.0.x
       - run: dotnet build -c Release
       - name: Check MCP tool surface
-        uses: ShmueLior/mcpprobe@v0.3.0-preview
+        uses: ShmueLior/mcpprobe@v0.4.0-preview
         with:
           stdio: dotnet run --no-build --project src/MyServer -c Release
           baseline: mcp-tools.json
@@ -224,7 +224,7 @@ Inputs follow the CLI: `stdio`, `http`, or `from-file` (exactly one), plus `base
 
 `strict`, `transport`, and `report` are off by default, so an unchanged workflow runs the same commands as before. `strict` is lint-only. `transport` is only used with `http`. `report` is a directory, not a file: the Action writes `lint.html` and/or `diff.html` there (both checks run by default, so a single file path would overwrite one report with the other). The job summary stays the plain-text report. Upload is left to your workflow.
 
-`strict` and `transport` already work against the 0.3.0-preview CLI. `report` needs a CLI that has `--report`, which 0.3.0-preview does not. If you set `report` and the installed tool lacks the flag, the Action fails fast with a message instead of a generic "unrecognized option". Until 0.4 is published, use `uses: ./` with `source:` pointing at a just-packed folder, or pin a later tag that includes these inputs. Do not add these inputs to a workflow that pins `ShmueLior/mcpprobe@v0.3.0-preview`; that tag's wrapper does not have them.
+`strict` and `transport` also work against the 0.3.0-preview CLI. `report` needs a CLI that has `--report`, which is 0.4.0-preview or later. If you set `report` and the installed tool lacks the flag, the Action fails fast with a message instead of a generic "unrecognized option". Do not add these inputs to a workflow that pins `ShmueLior/mcpprobe@v0.3.0-preview`; that tag's wrapper does not have them.
 
 ```yaml
       - name: Check MCP tool surface
@@ -255,7 +255,7 @@ resources:
       type: github
       name: ShmueLior/mcpprobe
       endpoint: GitHub
-      ref: refs/tags/v0.3.0-preview
+      ref: refs/tags/v0.4.0-preview
 
 steps:
   - checkout: self
@@ -288,7 +288,7 @@ If you cannot reference the GitHub repo, install the tool and run the same comma
 - script: |
     set -euo pipefail
     tool_path="$(Agent.TempDirectory)/mcpprobe-cli"
-    dotnet tool install McpProbe.Cli --tool-path "$tool_path" --version 0.3.0-preview
+    dotnet tool install McpProbe.Cli --tool-path "$tool_path" --version 0.4.0-preview
     export PATH="$tool_path:$PATH"
     mcpprobe diff --stdio "dotnet run --no-build --project src/MyServer -c Release" --baseline mcp-tools.json
     mcpprobe lint --stdio "dotnet run --no-build --project src/MyServer -c Release"
