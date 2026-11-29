@@ -229,6 +229,34 @@ public sealed class ToolLinterTests
     }
 
     [Fact]
+    public void MCPP008_RequiredPropertyNotDefined()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","properties":{"location":{"type":"string","description":"City name."}},"required":["location","city"]}""", GoodDescription);
+
+        var finding = Assert.Single(Lint(tool));
+        Assert.Equal(("MCPP008", LintSeverity.Error, "city"), (finding.RuleId, finding.Severity, finding.ParameterName));
+        Assert.Equal("error MCPP008 get_forecast.city: Parameter 'city' is required but not defined in properties.", finding.ToString());
+    }
+
+    [Fact]
+    public void MCPP008_NoFindingWhenEveryRequiredNameIsDefined()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","properties":{"location":{"type":"string","description":"City name."}},"required":["location"]}""", GoodDescription);
+
+        Assert.Empty(Lint(tool));
+    }
+
+    [Fact]
+    public void MCPP008_CanBeTurnedOff()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","properties":{"location":{"type":"string","description":"City name."}},"required":["location","city"]}""", GoodDescription);
+        var options = new LintOptions();
+        options.Severities["MCPP008"] = LintSeverity.None;
+
+        Assert.Empty(Lint(options, tool));
+    }
+
+    [Fact]
     public void SeverityOverrides_ChangeOrDisableRules()
     {
         var tool = Tool("search", Params(("query", null)), "Searches.");
@@ -294,8 +322,7 @@ public sealed class ToolLinterTests
     public void Rules_HaveUniqueIds()
     {
         Assert.Equal(LintRules.All.Count, LintRules.All.Select(r => r.Id).Distinct().Count());
-        Assert.Equal(["MCPP001", "MCPP002", "MCPP003", "MCPP004", "MCPP005", "MCPP006", "MCPP007", "MCPP009", "MCPP010", "MCPP011", "MCPP012", "MCPP013", "MCPP014", "MCPP015", "MCPP016", "MCPP017", "MCPP018", "MCPP019", "MCPP020", "MCPP021", "MCPP022", "MCPP023", "MCPP024", "MCPP025", "MCPP026", "MCPP027", "MCPP028"], LintRules.All.Select(r => r.Id));
-        Assert.DoesNotContain(LintRules.All, r => r.Id == "MCPP008");
+        Assert.Equal(["MCPP001", "MCPP002", "MCPP003", "MCPP004", "MCPP005", "MCPP006", "MCPP007", "MCPP008", "MCPP009", "MCPP010", "MCPP011", "MCPP012", "MCPP013", "MCPP014", "MCPP015", "MCPP016", "MCPP017", "MCPP018", "MCPP019", "MCPP020", "MCPP021", "MCPP022", "MCPP023", "MCPP024", "MCPP025", "MCPP026", "MCPP027", "MCPP028"], LintRules.All.Select(r => r.Id));
     }
 
     [Theory]

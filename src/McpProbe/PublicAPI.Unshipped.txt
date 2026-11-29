@@ -376,6 +376,7 @@ static readonly McpProbe.Linting.LintRules.PromptDescriptionRestatesName -> McpP
 static readonly McpProbe.Linting.LintRules.PromptDescriptionTooShort -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.PromptMissingDescription -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.RemoteRef -> McpProbe.Linting.LintRule!
+static readonly McpProbe.Linting.LintRules.RequiredPropertyNotDefined -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.ResourceMissingDescription -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.ResourceMissingName -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.StructuredOutputWithoutSchema -> McpProbe.Linting.LintRule!

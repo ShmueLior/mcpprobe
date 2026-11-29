@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format is based on
 ### Added
 
 - A `CLAUDE.md` documents the build, test and docs rules for this repo.
+- MCPP008: flags a `required` entry with no matching property (for example after a parameter rename that forgot to update `required`). Runs by default, like MCPP001-MCPP007; with `--nested`, also checks nested objects and array items.
 
 ### Changed
 

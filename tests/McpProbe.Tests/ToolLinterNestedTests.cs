@@ -111,6 +111,51 @@ public sealed class ToolLinterNestedTests
     }
 
     [Fact]
+    public void MCPP008_ChecksNestedObjectsAndArrayItems()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"type":"object","description":"Home.","properties":{"zip":{"type":"string","description":"Zip."}},"required":["zip","floor"]},
+              "stops":{"type":"array","description":"Stops.","items":{"type":"object","properties":{"city":{"type":"string","description":"City."}},"required":["city","country"]}}}}
+            """);
+
+        Assert.Equal(
+            ["home.floor", "stops[].country"],
+            findings.Where(f => f.RuleId == "MCPP008").Select(f => f.ParameterName!).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void MCPP008_ByDefault_OnlyTopLevelIsChecked()
+    {
+        var schema = """{"type":"object","properties":{"home":{"type":"object","description":"Home.","properties":{"zip":{"type":"string","description":"Zip."}},"required":["floor"]}}}""";
+
+        Assert.DoesNotContain(ToolLinter.Lint([Tool("t", schema, GoodDescription)], new LintOptions()).Findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
+    public void MCPP008_PropertyDefinedThroughLocalRefCountsAsDefined()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","required":["zip"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}}}}}
+            """);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
+    public void MCPP008_UnresolvableRefIsSkipped()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/missing","required":["zip"]}}}
+            """);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
     public void RulesTurnedOff_DoNotReportNestedFindings()
     {
         var options = new LintOptions { CheckNestedParameters = true };

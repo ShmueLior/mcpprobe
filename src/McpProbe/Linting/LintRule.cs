@@ -30,7 +30,8 @@ public static class LintRules
     /// <summary>MCPP007: a parameter has a vague name such as <c>data</c> or <c>value</c>.</summary>
     public static readonly LintRule VagueParameterName = new("MCPP007", "Parameter name is vague", LintSeverity.Info);
 
-    // MCPP008 is reserved for https://github.com/ShmueLior/mcpprobe/issues/8 (required entry with no property).
+    /// <summary>MCPP008: a <c>required</c> entry has no matching property.</summary>
+    public static readonly LintRule RequiredPropertyNotDefined = new("MCPP008", "Required parameter has no matching property", LintSeverity.Error);
 
     /// <summary>MCPP009: a bare <c>true</c> or <c>false</c> is used where a schema object is expected. Requires <see cref="LintOptions.Strict"/>, or a severity override.</summary>
     public static readonly LintRule BooleanSchema = new("MCPP009", "Bare boolean used where a schema object is expected", LintSeverity.Error);
@@ -102,6 +103,7 @@ public static class LintRules
         InconsistentToolNaming,
         InconsistentParameterNaming,
         VagueParameterName,
+        RequiredPropertyNotDefined,
         BooleanSchema,
         TypeUnion,
         UntypedSchema,

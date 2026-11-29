@@ -178,6 +178,7 @@ public static partial class ToolLinter
         }
 
         var properties = JsonSchemaReader.GetProperties(schema);
+        CheckRequiredProperties(walk, schema, properties, prefix);
         if (properties is null)
         {
             return;
@@ -206,6 +207,28 @@ public static partial class ToolLinter
             if (nested)
             {
                 LintProperties(walk, property, path);
+            }
+        }
+    }
+
+    // A $ref still present on 'schema' means it couldn't be resolved (or wasn't followed because CheckNestedParameters is off):
+    // either way we can't tell what properties it really has, so skip rather than risk a false positive.
+    private static void CheckRequiredProperties(Walk walk, JsonNode? schema, JsonObject? properties, string? prefix)
+    {
+        var (tool, options, findings) = (walk.Tool, walk.Options, walk.Findings);
+        if (options.SeverityOf(LintRules.RequiredPropertyNotDefined) == LintSeverity.None || JsonSchemaReader.GetString(schema, "$ref") is not null)
+        {
+            return;
+        }
+
+        foreach (var name in JsonSchemaReader.GetRequired(schema))
+        {
+            if (properties is null || !properties.ContainsKey(name))
+            {
+                var path = prefix is null ? name : $"{prefix}.{name}";
+                var noun = prefix is null ? "Parameter" : "Property";
+                Add(findings, options, LintRules.RequiredPropertyNotDefined, tool, path,
+                    $"{noun} '{name}' is required but not defined in properties.");
             }
         }
     }
