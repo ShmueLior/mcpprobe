@@ -20,7 +20,7 @@
     <PackageProjectUrl>https://github.com/ShmueLior/mcpprobe</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ShmueLior/mcpprobe</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageTags>mcp;model-context-protocol;testing;contract-testing;snapshot;lint;ai-agents</PackageTags>
+    <PackageTags>mcp;model-context-protocol;mcp-server;dotnet;csharp;testing;contract-testing;snapshot;lint;ai-agents</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
