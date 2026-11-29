@@ -271,6 +271,10 @@ fi
 if [[ -n "$transport" ]]; then
   require_cli_flag transport --transport
 fi
+config_path=$(trim_ws "${MCPPROBE_CONFIG:-}")
+if [[ -n "$config_path" && "$run_lint" == true ]]; then
+  require_cli_flag config --config
+fi
 
 if [[ -n "$report_dir" ]]; then
   mkdir -p "$report_dir" || die "Could not create the report directory '$report_dir'."
@@ -339,6 +343,7 @@ if [[ "$run_lint" == true ]]; then
     lint_args+=(--rule "$line")
   done < <(each_nonempty_line "${MCPPROBE_RULE:-}")
   is_true "${MCPPROBE_STRICT:-}" && lint_args+=(--strict)
+  [[ -n "$config_path" ]] && lint_args+=(--config "$config_path")
   [[ -n "$report_dir" ]] && lint_args+=(--report "$report_dir/lint.html")
   lint_exit=0
   run_mcpprobe "McpProbe lint" "${lint_args[@]}" || lint_exit=$?

@@ -7,14 +7,32 @@ namespace McpProbe.Linting;
 /// <summary>The findings of a lint run.</summary>
 public sealed class LintReport
 {
+    private const int MaxUnusedListed = 20;
+
     internal LintReport(IReadOnlyList<LintFinding> findings, LintSeverity failOn)
+        : this(findings, failOn, [], [])
+    {
+    }
+
+    internal LintReport(IReadOnlyList<LintFinding> findings, LintSeverity failOn, IReadOnlyList<LintFinding> suppressed, IReadOnlyList<LintSuppression> unusedSuppressions)
     {
         Findings = findings;
         FailOn = failOn;
+        SuppressedFindings = suppressed;
+        UnusedSuppressions = unusedSuppressions;
     }
 
-    /// <summary>Gets the findings, most severe first, then by tool, parameter and rule.</summary>
+    /// <summary>Gets the findings, most severe first, then by tool, parameter and rule. Findings hidden by <see cref="LintOptions.Suppressions"/> are not included.</summary>
     public IReadOnlyList<LintFinding> Findings { get; }
+
+    /// <summary>Gets the findings that <see cref="LintOptions.Suppressions"/> hid, in the same order as <see cref="Findings"/>. They never fail the report.</summary>
+    public IReadOnlyList<LintFinding> SuppressedFindings { get; }
+
+    /// <summary>
+    /// Gets the entries of <see cref="LintOptions.Suppressions"/> that hid nothing in this run, so stale ones can be removed.
+    /// Entries for a rule that did not run (a portability rule without <see cref="LintOptions.Strict"/>, or a rule set to none) are not listed.
+    /// </summary>
+    public IReadOnlyList<LintSuppression> UnusedSuppressions { get; }
 
     /// <summary>Gets the lowest severity that counts as a failure.</summary>
     public LintSeverity FailOn { get; }
@@ -40,16 +58,37 @@ public sealed class LintReport
     /// <returns>The report.</returns>
     public string ToReport()
     {
+        var sb = new StringBuilder();
         if (Findings.Count == 0)
         {
-            return "No lint findings.";
+            sb.Append(NoFindings());
+        }
+        else
+        {
+            sb.Append(Summary());
+            foreach (var finding in Findings)
+            {
+                sb.Append('\n').Append("  ").Append(finding);
+            }
+
+            if (HiddenSummary() is { } hidden)
+            {
+                sb.Append('\n').Append(hidden);
+            }
         }
 
-        var sb = new StringBuilder();
-        sb.Append(Summary());
-        foreach (var finding in Findings)
+        if (UnusedSuppressions.Count > 0)
         {
-            sb.Append('\n').Append("  ").Append(finding);
+            sb.Append("\nUnused ignore entries (they matched no finding):");
+            foreach (var unused in UnusedSuppressions.Take(MaxUnusedListed))
+            {
+                sb.Append("\n  ").Append(unused.Describe());
+            }
+
+            if (UnusedSuppressions.Count > MaxUnusedListed)
+            {
+                sb.Append("\n  and ").Append(UnusedSuppressions.Count - MaxUnusedListed).Append(" more");
+            }
         }
 
         return sb.ToString();
@@ -75,7 +114,7 @@ public sealed class LintReport
             "McpProbe lint report",
             Failed ? "fail" : "pass",
             Failed ? "Failed" : "Passed",
-            Findings.Count == 0 ? "No lint findings." : $"{Summary()} Fails on: {LintFinding.SeverityLabel(FailOn)}.",
+            Findings.Count == 0 ? NoFindings() : string.Join(' ', new[] { Summary(), HiddenSummary(), $"Fails on: {LintFinding.SeverityLabel(FailOn)}." }.Where(part => part is not null)),
             ["Severity", "Rule", "Tool", "Path", "Message", "Fails the run"],
             rows);
     }
@@ -96,6 +135,10 @@ public sealed class LintReport
 
     private string Summary() => string.Create(CultureInfo.InvariantCulture,
         $"{Findings.Count} lint finding(s): {Count(LintSeverity.Error)} error, {Count(LintSeverity.Warning)} warning, {Count(LintSeverity.Info)} info.");
+
+    private string NoFindings() => HiddenSummary() is { } hidden ? $"No lint findings. ({hidden})" : "No lint findings.";
+
+    private string? HiddenSummary() => SuppressedFindings.Count == 0 ? null : string.Create(CultureInfo.InvariantCulture, $"Hidden: {SuppressedFindings.Count} ignored.");
 
     private int Count(LintSeverity severity) => Findings.Count(f => f.Severity == severity);
 }

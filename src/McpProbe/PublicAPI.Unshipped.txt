@@ -79,14 +79,17 @@ McpProbe.Linting.LintOptions.Severities.get -> System.Collections.Generic.IDicti
 McpProbe.Linting.LintOptions.Strict.get -> bool
 McpProbe.Linting.LintOptions.Strict.set -> void
 McpProbe.Linting.LintOptions.StructuredOutputCues.get -> System.Collections.Generic.ISet<string!>!
+McpProbe.Linting.LintOptions.Suppressions.get -> System.Collections.Generic.IList<McpProbe.Linting.LintSuppression!>!
 McpProbe.Linting.LintOptions.VagueParameterNames.get -> System.Collections.Generic.ISet<string!>!
 McpProbe.Linting.LintReport
 McpProbe.Linting.LintReport.FailOn.get -> McpProbe.Linting.LintSeverity
 McpProbe.Linting.LintReport.Failed.get -> bool
 McpProbe.Linting.LintReport.Findings.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintFinding!>!
+McpProbe.Linting.LintReport.SuppressedFindings.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintFinding!>!
 McpProbe.Linting.LintReport.ThrowIfFailed() -> void
 McpProbe.Linting.LintReport.ToHtml() -> string!
 McpProbe.Linting.LintReport.ToReport() -> string!
+McpProbe.Linting.LintReport.UnusedSuppressions.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintSuppression!>!
 McpProbe.Linting.LintRule
 McpProbe.Linting.LintRule.<Clone>$() -> McpProbe.Linting.LintRule!
 McpProbe.Linting.LintRule.Deconstruct(out string! Id, out string! Title, out McpProbe.Linting.LintSeverity DefaultSeverity) -> void
@@ -104,6 +107,19 @@ McpProbe.Linting.LintSeverity.Error = 3 -> McpProbe.Linting.LintSeverity
 McpProbe.Linting.LintSeverity.Info = 1 -> McpProbe.Linting.LintSeverity
 McpProbe.Linting.LintSeverity.None = 0 -> McpProbe.Linting.LintSeverity
 McpProbe.Linting.LintSeverity.Warning = 2 -> McpProbe.Linting.LintSeverity
+McpProbe.Linting.LintSuppression
+McpProbe.Linting.LintSuppression.<Clone>$() -> McpProbe.Linting.LintSuppression!
+McpProbe.Linting.LintSuppression.Deconstruct(out string? RuleId, out string? ToolPattern, out string? ParameterPattern, out string? Reason) -> void
+McpProbe.Linting.LintSuppression.Equals(McpProbe.Linting.LintSuppression? other) -> bool
+McpProbe.Linting.LintSuppression.LintSuppression(string? RuleId = null, string? ToolPattern = null, string? ParameterPattern = null, string? Reason = null) -> void
+McpProbe.Linting.LintSuppression.ParameterPattern.get -> string?
+McpProbe.Linting.LintSuppression.ParameterPattern.init -> void
+McpProbe.Linting.LintSuppression.Reason.get -> string?
+McpProbe.Linting.LintSuppression.Reason.init -> void
+McpProbe.Linting.LintSuppression.RuleId.get -> string?
+McpProbe.Linting.LintSuppression.RuleId.init -> void
+McpProbe.Linting.LintSuppression.ToolPattern.get -> string?
+McpProbe.Linting.LintSuppression.ToolPattern.init -> void
 McpProbe.Linting.ToolLinter
 McpProbe.McpAssert
 McpProbe.McpProbeAssertionException
@@ -224,6 +240,9 @@ override McpProbe.Linting.LintReport.ToString() -> string!
 override McpProbe.Linting.LintRule.Equals(object? obj) -> bool
 override McpProbe.Linting.LintRule.GetHashCode() -> int
 override McpProbe.Linting.LintRule.ToString() -> string!
+override McpProbe.Linting.LintSuppression.Equals(object? obj) -> bool
+override McpProbe.Linting.LintSuppression.GetHashCode() -> int
+override McpProbe.Linting.LintSuppression.ToString() -> string!
 override McpProbe.Snapshots.ToolContractAnnotations.Equals(object? obj) -> bool
 override McpProbe.Snapshots.ToolContractAnnotations.GetHashCode() -> int
 override McpProbe.Snapshots.ToolContractAnnotations.ToString() -> string!
@@ -236,6 +255,8 @@ static McpProbe.Linting.LintFinding.operator ==(McpProbe.Linting.LintFinding? le
 static McpProbe.Linting.LintRule.operator !=(McpProbe.Linting.LintRule? left, McpProbe.Linting.LintRule? right) -> bool
 static McpProbe.Linting.LintRule.operator ==(McpProbe.Linting.LintRule? left, McpProbe.Linting.LintRule? right) -> bool
 static McpProbe.Linting.LintRules.All.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintRule!>!
+static McpProbe.Linting.LintSuppression.operator !=(McpProbe.Linting.LintSuppression? left, McpProbe.Linting.LintSuppression? right) -> bool
+static McpProbe.Linting.LintSuppression.operator ==(McpProbe.Linting.LintSuppression? left, McpProbe.Linting.LintSuppression? right) -> bool
 static McpProbe.Linting.ToolLinter.Lint(McpProbe.Snapshots.ToolSurface! surface, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!
 static McpProbe.Linting.ToolLinter.Lint(System.Collections.Generic.IEnumerable<ModelContextProtocol.Client.McpClientTool!>! tools, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!
 static McpProbe.Linting.ToolLinter.Lint(System.Collections.Generic.IEnumerable<ModelContextProtocol.Protocol.Tool!>! tools, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!

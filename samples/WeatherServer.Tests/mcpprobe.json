@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ShmueLior/mcpprobe/main/docs/mcpprobe.schema.json",
+  "lint": {
+    // Lint settings for this sample. The CI workflow passes this file to the Action's "config" input.
+    "strict": true,
+    "rules": { "MCPP007": "info" }
+  }
+}

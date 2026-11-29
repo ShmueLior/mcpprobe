@@ -56,7 +56,7 @@ parameters:
   default: false
 - name: failOn
   type: string
-  default: warning
+  default: ''
 - name: nested
   type: boolean
   default: false
@@ -69,6 +69,9 @@ parameters:
 - name: strict
   type: boolean
   default: false
+- name: config
+  type: string
+  default: ''
 - name: transport
   type: string
   default: ''
@@ -129,6 +132,7 @@ steps:
     MCPPROBE_RULE: ${{ parameters.rule }}
     MCPPROBE_MIN_DESCRIPTION_LENGTH: ${{ parameters.minDescriptionLength }}
     MCPPROBE_STRICT: ${{ parameters.strict }}
+    MCPPROBE_CONFIG: ${{ parameters.config }}
     MCPPROBE_TRANSPORT: ${{ parameters.transport }}
     MCPPROBE_REPORT: ${{ parameters.report }}
     MCPPROBE_VERSION: ${{ parameters.version }}

@@ -61,9 +61,11 @@ inputs:
     required: false
     default: 'false'
   fail-on:
-    description: Lowest lint severity that fails the job. error, warning, info, or none.
+    description: >-
+      Lowest lint severity that fails the job: error, warning, info, or none. Leave
+      empty to use failOn from mcpprobe.json, or warning if the file does not set it.
     required: false
-    default: warning
+    default: ''
   nested:
     description: Also lint nested object properties and array items, not just top-level parameters.
     required: false
@@ -80,6 +82,13 @@ inputs:
     description: Also run schema-portability lint rules MCPP009-MCPP012 (lint only). Off by default.
     required: false
     default: 'false'
+  config:
+    description: >-
+      Path to a mcpprobe.json for lint. Leave empty to let lint find one, starting
+      in the working directory and going up to the repository root. Requires a CLI
+      that has --config.
+    required: false
+    default: ''
   transport:
     description: >-
       Pin the HTTP transport: auto, streamable-http, or sse. Only used with http.
@@ -146,6 +155,7 @@ runs:
         MCPPROBE_RULE: ${{ inputs.rule }}
         MCPPROBE_MIN_DESCRIPTION_LENGTH: ${{ inputs.min-description-length }}
         MCPPROBE_STRICT: ${{ inputs.strict }}
+        MCPPROBE_CONFIG: ${{ inputs.config }}
         MCPPROBE_TRANSPORT: ${{ inputs.transport }}
         MCPPROBE_REPORT: ${{ inputs.report }}
         MCPPROBE_VERSION: ${{ inputs.version }}

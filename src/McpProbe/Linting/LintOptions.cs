@@ -77,6 +77,12 @@ public sealed class LintOptions
     /// </summary>
     public bool Strict { get; set; }
 
+    /// <summary>
+    /// Gets the findings to hide, such as one rule on tools matching a name pattern. Hidden findings move to
+    /// <see cref="LintReport.SuppressedFindings"/> and never fail the report. Empty by default.
+    /// </summary>
+    public IList<LintSuppression> Suppressions { get; } = new List<LintSuppression>();
+
     internal LintSeverity SeverityOf(LintRule rule) =>
         Severities.TryGetValue(rule.Id, out var severity) ? severity : rule.DefaultSeverity;
 

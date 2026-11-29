@@ -9,11 +9,19 @@ namespace McpProbe.Cli;
 /// <summary>The mcpprobe command line. Kept separate from Program so tests can run it in-process.</summary>
 internal static class CliApp
 {
-    private static readonly string[] s_severityNames = ["none", "info", "warning", "error"];
+    internal static readonly string[] SeverityNames = ["none", "info", "warning", "error"];
 
-    public static async Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, CancellationToken cancellationToken = default)
+    public static Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, CancellationToken cancellationToken = default) =>
+        RunAsync(args, stdout, stderr, workingDirectory: null, cancellationToken);
+
+    /// <param name="args">The command line.</param>
+    /// <param name="stdout">Where results go.</param>
+    /// <param name="stderr">Where errors and notes go.</param>
+    /// <param name="workingDirectory">Where <c>lint</c> starts looking for <c>mcpprobe.json</c>. Null means the current directory.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    public static async Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, string? workingDirectory, CancellationToken cancellationToken)
     {
-        var root = BuildRootCommand(stdout, stderr);
+        var root = BuildRootCommand(stdout, stderr, workingDirectory);
         var parse = root.Parse(args);
         if (parse.Errors.Count > 0)
         {
@@ -30,13 +38,13 @@ internal static class CliApp
         return await parse.InvokeAsync(invocation, cancellationToken).ConfigureAwait(false);
     }
 
-    private static RootCommand BuildRootCommand(TextWriter stdout, TextWriter stderr)
+    private static RootCommand BuildRootCommand(TextWriter stdout, TextWriter stderr, string? workingDirectory)
     {
         var root = new RootCommand("Check an MCP server's tool surface: snapshot it, diff it against a committed snapshot, and lint it.")
         {
             BuildSnapshotCommand(stdout, stderr),
             BuildDiffCommand(stdout, stderr),
-            BuildLintCommand(stdout, stderr),
+            BuildLintCommand(stdout, stderr, workingDirectory),
         };
         return root;
     }
@@ -148,7 +156,7 @@ internal static class CliApp
         return command;
     }
 
-    private static Command BuildLintCommand(TextWriter stdout, TextWriter stderr)
+    private static Command BuildLintCommand(TextWriter stdout, TextWriter stderr, string? workingDirectory)
     {
         var server = new ServerOptions(allowFile: true);
         var failOn = new Option<string>("--fail-on")
@@ -156,7 +164,7 @@ internal static class CliApp
             Description = "Lowest severity that makes the command exit 1: error, warning, info or none.",
             DefaultValueFactory = _ => "warning",
         };
-        failOn.AcceptOnlyFromAmong(s_severityNames);
+        failOn.AcceptOnlyFromAmong(SeverityNames);
         var minLength = new Option<int>("--min-description-length")
         {
             Description = "Minimum tool description length for MCPP002.",
@@ -176,6 +184,14 @@ internal static class CliApp
         {
             Description = "Also run schema-portability rules MCPP009-MCPP012. Those findings fail the command only when their severity is error.",
         };
+        var config = new Option<string?>("--config")
+        {
+            Description = $"Read lint settings from this file instead of the nearest {LintConfig.FileName} (looked up from the current directory to the repository root). Flags override the file.",
+        };
+        var noConfig = new Option<bool>("--no-config")
+        {
+            Description = $"Don't look for {LintConfig.FileName}.",
+        };
         var report = BuildReportOption();
         var command = new Command("lint", "Lint tool names, descriptions and parameters. Exits 1 on findings at or above --fail-on, or on a portability error when --strict is set.");
         server.AddTo(command);
@@ -184,23 +200,47 @@ internal static class CliApp
         command.Options.Add(rules);
         command.Options.Add(nested);
         command.Options.Add(strict);
+        command.Options.Add(config);
+        command.Options.Add(noConfig);
         command.Options.Add(report);
         command.SetAction((parse, ct) => RunGuardedAsync(stderr, async () =>
         {
             var reportPath = ReportPath(parse, report);
-            var options = new LintOptions
+            var options = new LintOptions();
+
+            // Library defaults < config file < flags typed on this command line (a flag left at its default doesn't count).
+            var configPath = ConfigPath(parse.GetValue(config), parse.GetValue(noConfig), workingDirectory);
+            if (configPath is not null)
             {
-                FailOn = ParseSeverity(parse.GetValue(failOn)!),
-                MinToolDescriptionLength = parse.GetValue(minLength),
-                CheckNestedParameters = parse.GetValue(nested),
-                Strict = parse.GetValue(strict),
-            };
+                await stderr.WriteLineAsync($"Using config {PrintableLines(configPath)}.").ConfigureAwait(false);
+                LintConfig.Load(configPath).ApplyTo(options);
+            }
+
+            if (IsSet(parse, failOn))
+            {
+                options.FailOn = ParseSeverity(parse.GetValue(failOn)!);
+            }
+
+            if (IsSet(parse, minLength))
+            {
+                options.MinToolDescriptionLength = parse.GetValue(minLength);
+            }
+
+            if (IsSet(parse, nested))
+            {
+                options.CheckNestedParameters = parse.GetValue(nested);
+            }
+
+            if (IsSet(parse, strict))
+            {
+                options.Strict = parse.GetValue(strict);
+            }
 
             foreach (var rule in parse.GetValue(rules) ?? [])
             {
                 var parts = rule.Split('=', 2, StringSplitOptions.TrimEntries);
                 if (parts.Length != 2 || !LintRules.All.Any(r => string.Equals(r.Id, parts[0], StringComparison.OrdinalIgnoreCase)) ||
-                    !s_severityNames.Contains(parts[1], StringComparer.OrdinalIgnoreCase))
+                    !SeverityNames.Contains(parts[1], StringComparer.OrdinalIgnoreCase))
                 {
                     throw new ArgumentException($"Invalid --rule '{rule}'. Use RULE=severity, for example MCPP007=none. Rules: {string.Join(", ", LintRules.All.Select(r => r.Id))}.");
                 }
@@ -221,7 +261,26 @@ internal static class CliApp
         return command;
     }
 
-    private static LintSeverity ParseSeverity(string value) => value.ToUpperInvariant() switch
+    private static bool IsSet<T>(ParseResult parse, Option<T> option) => parse.GetResult(option) is { Implicit: false };
+
+    /// <summary>The config file to use, or null. <c>--config</c> must exist; otherwise the nearest one up to the repository root is used.</summary>
+    private static string? ConfigPath(string? explicitPath, bool noConfig, string? workingDirectory)
+    {
+        if (noConfig)
+        {
+            return explicitPath is null ? null : throw new ArgumentException("Use either --config or --no-config, not both.");
+        }
+
+        if (explicitPath is null)
+        {
+            return LintConfig.Discover(workingDirectory ?? Directory.GetCurrentDirectory());
+        }
+
+        var path = string.IsNullOrWhiteSpace(explicitPath) ? throw new ArgumentException("--config needs a file path.") : Path.GetFullPath(explicitPath);
+        return File.Exists(path) ? path : throw new FileNotFoundException($"Config file not found: {path}.");
+    }
+
+    internal static LintSeverity ParseSeverity(string value) => value.ToUpperInvariant() switch
     {
         "NONE" => LintSeverity.None,
         "INFO" => LintSeverity.Info,
