@@ -83,6 +83,12 @@ public sealed class LintOptions
     /// </summary>
     public IList<LintSuppression> Suppressions { get; } = new List<LintSuppression>();
 
+    /// <summary>
+    /// Gets or sets accepted findings, usually loaded with <see cref="LintBaseline.Load"/>. Findings in it move to
+    /// <see cref="LintReport.BaselinedFindings"/> and never fail the report. Null (the default) means no baseline.
+    /// </summary>
+    public LintBaseline? Baseline { get; set; }
+
     internal LintSeverity SeverityOf(LintRule rule) =>
         Severities.TryGetValue(rule.Id, out var severity) ? severity : rule.DefaultSeverity;
 

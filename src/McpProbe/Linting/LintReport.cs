@@ -7,22 +7,30 @@ namespace McpProbe.Linting;
 /// <summary>The findings of a lint run.</summary>
 public sealed class LintReport
 {
-    private const int MaxUnusedListed = 20;
+    private const int MaxListed = 20;
 
     internal LintReport(IReadOnlyList<LintFinding> findings, LintSeverity failOn)
         : this(findings, failOn, [], [])
     {
     }
 
-    internal LintReport(IReadOnlyList<LintFinding> findings, LintSeverity failOn, IReadOnlyList<LintFinding> suppressed, IReadOnlyList<LintSuppression> unusedSuppressions)
+    internal LintReport(
+        IReadOnlyList<LintFinding> findings,
+        LintSeverity failOn,
+        IReadOnlyList<LintFinding> suppressed,
+        IReadOnlyList<LintSuppression> unusedSuppressions,
+        IReadOnlyList<LintFinding>? baselined = null,
+        IReadOnlyList<LintBaselineEntry>? staleBaselineEntries = null)
     {
         Findings = findings;
         FailOn = failOn;
         SuppressedFindings = suppressed;
         UnusedSuppressions = unusedSuppressions;
+        BaselinedFindings = baselined ?? [];
+        StaleBaselineEntries = staleBaselineEntries ?? [];
     }
 
-    /// <summary>Gets the findings, most severe first, then by tool, parameter and rule. Findings hidden by <see cref="LintOptions.Suppressions"/> are not included.</summary>
+    /// <summary>Gets the findings, most severe first, then by tool, parameter and rule. Findings hidden by <see cref="LintOptions.Suppressions"/> or <see cref="LintOptions.Baseline"/> are not included.</summary>
     public IReadOnlyList<LintFinding> Findings { get; }
 
     /// <summary>Gets the findings that <see cref="LintOptions.Suppressions"/> hid, in the same order as <see cref="Findings"/>. They never fail the report.</summary>
@@ -33,6 +41,15 @@ public sealed class LintReport
     /// Entries for a rule that did not run (a portability rule without <see cref="LintOptions.Strict"/>, or a rule set to none) are not listed.
     /// </summary>
     public IReadOnlyList<LintSuppression> UnusedSuppressions { get; }
+
+    /// <summary>Gets the findings that <see cref="LintOptions.Baseline"/> accepted, in the same order as <see cref="Findings"/>. They never fail the report.</summary>
+    public IReadOnlyList<LintFinding> BaselinedFindings { get; }
+
+    /// <summary>
+    /// Gets the entries of <see cref="LintOptions.Baseline"/> that matched no finding in this run, so the baseline can be refreshed.
+    /// They never fail the report. Entries for a rule that did not run, or for a nested path without <see cref="LintOptions.CheckNestedParameters"/>, are not listed.
+    /// </summary>
+    public IReadOnlyList<LintBaselineEntry> StaleBaselineEntries { get; }
 
     /// <summary>Gets the lowest severity that counts as a failure.</summary>
     public LintSeverity FailOn { get; }
@@ -80,14 +97,28 @@ public sealed class LintReport
         if (UnusedSuppressions.Count > 0)
         {
             sb.Append("\nUnused ignore entries (they matched no finding):");
-            foreach (var unused in UnusedSuppressions.Take(MaxUnusedListed))
+            foreach (var unused in UnusedSuppressions.Take(MaxListed))
             {
                 sb.Append("\n  ").Append(unused.Describe());
             }
 
-            if (UnusedSuppressions.Count > MaxUnusedListed)
+            if (UnusedSuppressions.Count > MaxListed)
             {
-                sb.Append("\n  and ").Append(UnusedSuppressions.Count - MaxUnusedListed).Append(" more");
+                sb.Append("\n  and ").Append(UnusedSuppressions.Count - MaxListed).Append(" more");
+            }
+        }
+
+        if (StaleBaselineEntries.Count > 0)
+        {
+            sb.Append(string.Create(CultureInfo.InvariantCulture, $"\nBaseline: {StaleBaselineEntries.Count} {(StaleBaselineEntries.Count == 1 ? "entry no longer matches" : "entries no longer match")}. Run lint with --write-baseline to refresh."));
+            foreach (var stale in StaleBaselineEntries.Take(MaxListed))
+            {
+                sb.Append("\n  ").Append(stale.Describe());
+            }
+
+            if (StaleBaselineEntries.Count > MaxListed)
+            {
+                sb.Append("\n  and ").Append(StaleBaselineEntries.Count - MaxListed).Append(" more");
             }
         }
 
@@ -138,7 +169,21 @@ public sealed class LintReport
 
     private string NoFindings() => HiddenSummary() is { } hidden ? $"No lint findings. ({hidden})" : "No lint findings.";
 
-    private string? HiddenSummary() => SuppressedFindings.Count == 0 ? null : string.Create(CultureInfo.InvariantCulture, $"Hidden: {SuppressedFindings.Count} ignored.");
+    private string? HiddenSummary()
+    {
+        var parts = new List<string>(2);
+        if (BaselinedFindings.Count > 0)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{BaselinedFindings.Count} baselined"));
+        }
+
+        if (SuppressedFindings.Count > 0)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{SuppressedFindings.Count} ignored"));
+        }
+
+        return parts.Count == 0 ? null : $"Hidden: {string.Join(", ", parts)}.";
+    }
 
     private int Count(LintSeverity severity) => Findings.Count(f => f.Severity == severity);
 }

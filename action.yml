@@ -89,6 +89,13 @@ inputs:
       that has --config.
     required: false
     default: ''
+  lint-baseline:
+    description: >-
+      Path to a lint baseline written by 'mcpprobe lint --write-baseline'. Findings
+      in it don't fail lint. Not the snapshot (that is baseline). Overrides baseline
+      in mcpprobe.json. Requires a CLI that has lint --baseline.
+    required: false
+    default: ''
   transport:
     description: >-
       Pin the HTTP transport: auto, streamable-http, or sse. Only used with http.
@@ -156,6 +163,7 @@ runs:
         MCPPROBE_MIN_DESCRIPTION_LENGTH: ${{ inputs.min-description-length }}
         MCPPROBE_STRICT: ${{ inputs.strict }}
         MCPPROBE_CONFIG: ${{ inputs.config }}
+        MCPPROBE_LINT_BASELINE: ${{ inputs.lint-baseline }}
         MCPPROBE_TRANSPORT: ${{ inputs.transport }}
         MCPPROBE_REPORT: ${{ inputs.report }}
         MCPPROBE_VERSION: ${{ inputs.version }}

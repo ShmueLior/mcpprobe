@@ -275,6 +275,10 @@ config_path=$(trim_ws "${MCPPROBE_CONFIG:-}")
 if [[ -n "$config_path" && "$run_lint" == true ]]; then
   require_cli_flag config --config
 fi
+lint_baseline=$(trim_ws "${MCPPROBE_LINT_BASELINE:-}")
+if [[ -n "$lint_baseline" && "$run_lint" == true ]]; then
+  require_cli_flag lint-baseline --baseline
+fi
 
 if [[ -n "$report_dir" ]]; then
   mkdir -p "$report_dir" || die "Could not create the report directory '$report_dir'."
@@ -344,6 +348,7 @@ if [[ "$run_lint" == true ]]; then
   done < <(each_nonempty_line "${MCPPROBE_RULE:-}")
   is_true "${MCPPROBE_STRICT:-}" && lint_args+=(--strict)
   [[ -n "$config_path" ]] && lint_args+=(--config "$config_path")
+  [[ -n "$lint_baseline" ]] && lint_args+=(--baseline "$lint_baseline")
   [[ -n "$report_dir" ]] && lint_args+=(--report "$report_dir/lint.html")
   lint_exit=0
   run_mcpprobe "McpProbe lint" "${lint_args[@]}" || lint_exit=$?

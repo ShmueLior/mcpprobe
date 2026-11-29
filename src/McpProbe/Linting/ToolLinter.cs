@@ -98,7 +98,8 @@ public static class ToolLinter
             findings);
 
         var (active, suppressed, unused) = LintSuppression.Apply(findings, options.Suppressions, options);
-        return new LintReport(Order(active), options.FailOn, Order(suppressed), unused);
+        var (remaining, baselined, stale) = LintBaseline.Apply(findings, active, options.Baseline, options);
+        return new LintReport(Order(remaining), options.FailOn, Order(suppressed), unused, Order(baselined), stale);
     }
 
     private static List<LintFinding> Order(List<LintFinding> findings) => findings
