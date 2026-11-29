@@ -69,6 +69,11 @@ public sealed class LintBaselineTests
 
         Assert.Equal(baseline.Entries, LintBaseline.Parse(baseline.ToJson()).Entries);
         Assert.DoesNotContain('\u001b', baseline.ToJson());
+
+        // MCPP004 reports a tool with an empty name, so the file must read back what it wrote.
+        var empty = LintBaseline.FromReport(Lint(null, Tool("")));
+        Assert.Equal(empty.Entries, LintBaseline.Parse(empty.ToJson()).Entries);
+        Assert.Contains(empty.Entries, e => e is { RuleId: "MCPP004", ToolName: "" });
     }
 
     [Theory]

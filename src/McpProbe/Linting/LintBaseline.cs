@@ -105,7 +105,7 @@ public sealed class LintBaseline
             throw new FormatException("The lint baseline has no 'findings' array.");
         }
 
-        return new(findings.Select(node => node is JsonObject entry && Text(entry["rule"]) is { Length: > 0 } rule && Text(entry["tool"]) is { Length: > 0 } tool &&
+        return new(findings.Select(node => node is JsonObject entry && Text(entry["rule"]) is { Length: > 0 } rule && Text(entry["tool"]) is { } tool &&
             (entry["parameter"] is null || Text(entry["parameter"]) is not null)
                 ? new LintBaselineEntry(rule, tool, Text(entry["parameter"]))
                 : throw new FormatException("Every lint baseline finding needs a 'rule' and a 'tool' string, and 'parameter' must be a string when present.")));
