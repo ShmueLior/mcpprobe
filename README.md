@@ -4,7 +4,7 @@
 [![NuGet](https://img.shields.io/nuget/vpre/McpProbe.svg)](https://www.nuget.org/packages/McpProbe)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Test kit for MCP servers built with the [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk).
+A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk).
 
 - **In-memory host.** Start your server in the test process and get a connected `McpClient`. No ports, no child processes.
 - **Assertions** for tools, tool results (text, images, structured output, errors), prompts and resources.
