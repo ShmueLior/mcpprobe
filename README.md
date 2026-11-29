@@ -142,7 +142,7 @@ strict.ThrowIfFailed();
 | MCPP005 | warning | All tool names use the same style (snake_case, camelCase, ...). |
 | MCPP006 | warning | All parameter names use the same style. |
 | MCPP007 | info | Parameter names aren't vague (`data`, `value`, `input`, ...). A top-level `value` or `data` is fine on a tool named `create_*`, `set_*`, `publish_*` and similar (`PayloadContextTokens`). |
-| MCPP008 | error | Every name in `required` is defined in `properties`. A property defined through a local `$ref` counts as defined; an unresolved `$ref` is skipped to avoid false positives. |
+| MCPP008 | error | Every name in `required` is defined in `properties` (checks `inputSchema` only, not `outputSchema`). `allOf` branches are unioned into the same check; `anyOf`/`oneOf` are skipped, since only one branch has to apply. A property defined through a local `$ref` counts as defined, including a `required` written alongside a `$ref`; an unresolved `$ref` is skipped to avoid false positives. |
 | MCPP009 | error | No bare `true`/`false` where a schema object is expected (`--strict`). |
 | MCPP010 | warning | `type` is not a union array (`--strict`). `[T, "null"]`, the nullable spelling the C# and Go SDKs emit, is not reported. |
 | MCPP011 | warning | Every schema has a constraining keyword (`--strict`). |

@@ -145,6 +145,20 @@ public sealed class ToolLinterNestedTests
     }
 
     [Fact]
+    public void MCPP008_RefWithSiblingRequired_NameNotInTheDefStillFlags()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","required":["zip","floor"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}}}}}
+            """);
+
+        var finding = Assert.Single(findings, f => f.RuleId == "MCPP008");
+        Assert.Equal(("home.floor", "Property 'home.floor' is required but not defined in properties."), (finding.ParameterName, finding.Message));
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008" && f.ParameterName == "home.zip");
+    }
+
+    [Fact]
     public void MCPP008_UnresolvableRefIsSkipped()
     {
         var findings = Lint("""

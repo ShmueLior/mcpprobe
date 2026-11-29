@@ -257,6 +257,101 @@ public sealed class ToolLinterTests
     }
 
     [Fact]
+    public void MCPP008_NoPropertiesKeyAtAll_StillFlagsRequired()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","required":["x"]}""", GoodDescription);
+
+        var finding = Assert.Single(Lint(tool));
+        Assert.Equal(("MCPP008", "x"), (finding.RuleId, finding.ParameterName));
+    }
+
+    [Fact]
+    public void MCPP008_EmptyPropertiesObject_StillFlagsRequired()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","properties":{},"required":["x"]}""", GoodDescription);
+
+        Assert.Equal("MCPP008", Assert.Single(Lint(tool)).RuleId);
+    }
+
+    [Fact]
+    public void MCPP008_TwoMissingNames_TwoFindings()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","properties":{},"required":["x","y"]}""", GoodDescription);
+
+        Assert.Equal(["x", "y"], Lint(tool).Select(f => f.ParameterName!).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void MCPP008_DuplicateRequiredEntries_OneFinding()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","properties":{},"required":["x","x"]}""", GoodDescription);
+
+        Assert.Single(Lint(tool));
+    }
+
+    [Fact]
+    public void MCPP008_AllOf_PropertiesAreUnionedAcrossBranches()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","allOf":[{"properties":{"location":{"type":"string"}}}],"required":["location"]}""", GoodDescription);
+
+        Assert.Empty(Lint(tool));
+    }
+
+    [Fact]
+    public void MCPP008_AllOf_FollowsALocalRefInABranch()
+    {
+        var tool = Tool("get_forecast",
+            """{"type":"object","allOf":[{"$ref":"#/$defs/loc"}],"required":["location"],"$defs":{"loc":{"properties":{"location":{"type":"string"}}}}}""",
+            GoodDescription);
+
+        Assert.Empty(Lint(tool));
+    }
+
+    [Fact]
+    public void MCPP008_AllOf_NameMissingAcrossAllBranchesStillFlags()
+    {
+        var tool = Tool("get_forecast",
+            """{"type":"object","allOf":[{"properties":{"a":{"type":"string"}}},{"properties":{"b":{"type":"string"}}}],"required":["a","b","c"]}""",
+            GoodDescription);
+
+        var finding = Assert.Single(Lint(tool));
+        Assert.Equal(("MCPP008", "c"), (finding.RuleId, finding.ParameterName));
+    }
+
+    [Fact]
+    public void MCPP008_AnyOf_SkipsTheCheck()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","anyOf":[{"properties":{"location":{"type":"string"}}}],"required":["location","city"]}""", GoodDescription);
+
+        Assert.Empty(Lint(tool));
+    }
+
+    [Fact]
+    public void MCPP008_OneOf_SkipsTheCheck()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","oneOf":[{"properties":{"location":{"type":"string"}}}],"required":["location","city"]}""", GoodDescription);
+
+        Assert.Empty(Lint(tool));
+    }
+
+    [Fact]
+    public void MCPP008_RefWithSiblingRequired_RunsEvenWithoutNested()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","$ref":"#/$defs/base","required":["x"],"$defs":{"base":{"type":"object","properties":{"y":{"type":"string"}}}}}""", GoodDescription);
+
+        var finding = Assert.Single(Lint(tool));
+        Assert.Equal(("MCPP008", "x"), (finding.RuleId, finding.ParameterName));
+    }
+
+    [Fact]
+    public void MCPP008_UnresolvableRefWithSiblingRequired_IsSkipped()
+    {
+        var tool = Tool("get_forecast", """{"type":"object","$ref":"#/$defs/missing","required":["x"]}""", GoodDescription);
+
+        Assert.Empty(Lint(tool));
+    }
+
+    [Fact]
     public void SeverityOverrides_ChangeOrDisableRules()
     {
         var tool = Tool("search", Params(("query", null)), "Searches.");
