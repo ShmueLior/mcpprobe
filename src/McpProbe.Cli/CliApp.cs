@@ -84,20 +84,19 @@ internal static class CliApp
     };
 
     /// <summary>A blank <c>--report</c> is a usage error; checked before connecting so nothing is written.</summary>
-    private static string? ReportPath(ParseResult parse, Option<string?> report)
-    {
-        var value = parse.GetValue(report);
-        return value is null ? null : string.IsNullOrWhiteSpace(value) ? throw new ArgumentException("--report needs a file path.") : Path.GetFullPath(value);
-    }
+    private static string? ReportPath(ParseResult parse, Option<string?> report) => FilePath(parse.GetValue(report), "--report");
 
-    /// <summary>Writes through a sibling temp file so a failure never leaves a partial report.</summary>
-    private static async Task WriteReportAsync(string path, string html, CancellationToken ct)
+    private static string? FilePath(string? value, string flag) =>
+        value is null ? null : string.IsNullOrWhiteSpace(value) ? throw new ArgumentException($"{flag} needs a file path.") : Path.GetFullPath(value);
+
+    /// <summary>Writes through a sibling temp file so a failure never leaves a partial file.</summary>
+    private static async Task WriteFileAtomicAsync(string path, string text, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temp = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            await File.WriteAllTextAsync(temp, html, ct).ConfigureAwait(false);
+            await File.WriteAllTextAsync(temp, text, ct).ConfigureAwait(false);
             File.Move(temp, path, overwrite: true);
         }
         finally
@@ -142,7 +141,7 @@ internal static class CliApp
             await stdout.WriteLineAsync(diff.ToReport()).ConfigureAwait(false);
             if (reportPath is not null)
             {
-                await WriteReportAsync(reportPath, diff.ToHtml(), ct).ConfigureAwait(false);
+                await WriteFileAtomicAsync(reportPath, diff.ToHtml(), ct).ConfigureAwait(false);
             }
 
             if (diff.HasBreakingChanges || (diff.HasChanges && parse.GetValue(failOnNonBreaking)))
@@ -192,6 +191,14 @@ internal static class CliApp
         {
             Description = $"Don't look for {LintConfig.FileName}.",
         };
+        var baseline = new Option<string?>("--baseline")
+        {
+            Description = "Hide the findings listed in this lint baseline file, so only new findings fail. Overrides lint.baseline in the config file.",
+        };
+        var writeBaseline = new Option<string?>("--write-baseline")
+        {
+            Description = "Write every finding to this lint baseline file and exit 0. Run it again to refresh the file.",
+        };
         var report = BuildReportOption();
         var command = new Command("lint", "Lint tool names, descriptions and parameters. Exits 1 on findings at or above --fail-on, or on a portability error when --strict is set.");
         server.AddTo(command);
@@ -202,10 +209,19 @@ internal static class CliApp
         command.Options.Add(strict);
         command.Options.Add(config);
         command.Options.Add(noConfig);
+        command.Options.Add(baseline);
+        command.Options.Add(writeBaseline);
         command.Options.Add(report);
         command.SetAction((parse, ct) => RunGuardedAsync(stderr, async () =>
         {
             var reportPath = ReportPath(parse, report);
+            var writePath = FilePath(parse.GetValue(writeBaseline), "--write-baseline");
+            var baselinePath = FilePath(parse.GetValue(baseline), "--baseline");
+            if (writePath is not null && baselinePath is not null)
+            {
+                throw new ArgumentException("Use either --baseline or --write-baseline, not both.");
+            }
+
             var options = new LintOptions();
 
             // Library defaults < config file < flags typed on this command line (a flag left at its default doesn't count).
@@ -213,7 +229,22 @@ internal static class CliApp
             if (configPath is not null)
             {
                 await stderr.WriteLineAsync($"Using config {PrintableLines(configPath)}.").ConfigureAwait(false);
-                LintConfig.Load(configPath).ApplyTo(options);
+                var file = LintConfig.Load(configPath);
+                file.ApplyTo(options);
+
+                // Writing a baseline must see every finding, so the file's baseline is only used for checking.
+                baselinePath ??= writePath is null ? file.Baseline : null;
+            }
+
+            if (baselinePath is not null)
+            {
+                if (!File.Exists(baselinePath))
+                {
+                    await stderr.WriteLineAsync($"Lint baseline not found: {PrintableLines(baselinePath)}. Create it with 'mcpprobe lint --write-baseline <path>'.").ConfigureAwait(false);
+                    return ExitCodes.Error;
+                }
+
+                options.Baseline = LintBaseline.Load(baselinePath);
             }
 
             if (IsSet(parse, failOn))
@@ -253,7 +284,15 @@ internal static class CliApp
             await stdout.WriteLineAsync(lint.ToReport()).ConfigureAwait(false);
             if (reportPath is not null)
             {
-                await WriteReportAsync(reportPath, lint.ToHtml(), ct).ConfigureAwait(false);
+                await WriteFileAtomicAsync(reportPath, lint.ToHtml(), ct).ConfigureAwait(false);
+            }
+
+            if (writePath is not null)
+            {
+                var written = LintBaseline.FromReport(lint);
+                await WriteFileAtomicAsync(writePath, written.ToJson(), ct).ConfigureAwait(false);
+                await stdout.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Wrote {written.Entries.Count} finding(s) to {PrintableLines(writePath)}")).ConfigureAwait(false);
+                return ExitCodes.Success;
             }
 
             return lint.Failed ? ExitCodes.CheckFailed : ExitCodes.Success;

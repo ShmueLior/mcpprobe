@@ -14,7 +14,7 @@ internal sealed class LintConfig
     public const string FileName = "mcpprobe.json";
 
     public static readonly string[] RootKeys = ["$schema", "lint"];
-    public static readonly string[] LintKeys = ["failOn", "strict", "nested", "minDescriptionLength", "minDescriptionWords", "rules", "ignore"];
+    public static readonly string[] LintKeys = ["failOn", "strict", "nested", "minDescriptionLength", "minDescriptionWords", "rules", "ignore", "baseline"];
     public static readonly string[] IgnoreKeys = ["rule", "tool", "parameter", "reason"];
 
     private static readonly JsonDocumentOptions s_documentOptions = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
@@ -34,6 +34,9 @@ internal sealed class LintConfig
     public IReadOnlyDictionary<string, LintSeverity> Rules { get; private init; } = new Dictionary<string, LintSeverity>();
 
     public IReadOnlyList<LintSuppression> Ignore { get; private init; } = [];
+
+    /// <summary>The full path of <c>lint.baseline</c>, resolved against the config file's folder, or null.</summary>
+    public string? Baseline { get; private init; }
 
     /// <summary>
     /// Finds the nearest <c>mcpprobe.json</c>, starting in <paramref name="startDirectory"/> and going up. The search stops
@@ -102,10 +105,13 @@ internal sealed class LintConfig
             MinDescriptionWords = lint.TryGetPropertyValue("minDescriptionWords", out var words) ? AsCount(words, name, "lint.minDescriptionWords") : null,
             Rules = lint.TryGetPropertyValue("rules", out var rules) ? ParseRules(rules, name) : new Dictionary<string, LintSeverity>(),
             Ignore = lint.TryGetPropertyValue("ignore", out var ignore) ? ParseIgnore(ignore, name) : [],
+            Baseline = lint.TryGetPropertyValue("baseline", out var baseline)
+                ? System.IO.Path.GetFullPath(AsString(baseline, name, "lint.baseline"), System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!)
+                : null,
         };
     }
 
-    /// <summary>Applies the file over the library defaults. Command-line flags are applied after this, so they win.</summary>
+    /// <summary>Applies the file over the library defaults. Command-line flags are applied after this, so they win. <see cref="Baseline"/> is loaded by the caller.</summary>
     public void ApplyTo(LintOptions options)
     {
         options.FailOn = FailOn ?? options.FailOn;

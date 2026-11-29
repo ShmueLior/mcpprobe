@@ -83,6 +83,7 @@ jobs:
           from-file: samples/WeatherServer.Tests/mcp-tools.json
           baseline: samples/WeatherServer.Tests/mcp-tools.json
           config: samples/WeatherServer.Tests/mcpprobe.json
+          lint-baseline: samples/WeatherServer.Tests/mcpprobe-lint-baseline.json
 
       - name: Assert HTML reports were written
         if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'

@@ -110,7 +110,7 @@ public sealed class LintConfigTests : IDisposable
     [InlineData("""{"lnt":{}}""", "mcpprobe.json: unknown key 'lnt'. Keys: $schema, lint.")]
     [InlineData("""{"$schema":5}""", "mcpprobe.json: $schema: expected a non-empty string.")]
     [InlineData("""{"lint":null}""", "mcpprobe.json: lint: expected a JSON object.")]
-    [InlineData("""{"lint":{"baseline":"x.json"}}""", "mcpprobe.json: lint: unknown key 'baseline'.")]
+    [InlineData("""{"lint":{"baseline":""}}""", "mcpprobe.json: lint.baseline: expected a non-empty string.")]
     [InlineData("""{"lint":{"FailOn":"error"}}""", "mcpprobe.json: lint: unknown key 'FailOn'.")]
     [InlineData("""{"lint":{"failOn":"loud"}}""", "mcpprobe.json: lint.failOn: unknown severity 'loud'. Use none, info, warning, error.")]
     [InlineData("""{"lint":{"failOn":3}}""", "mcpprobe.json: lint.failOn: expected a non-empty string.")]
@@ -220,6 +220,7 @@ public sealed class LintConfigTests : IDisposable
                 "strict" or "nested" => true,
                 "minDescriptionLength" or "minDescriptionWords" => 1,
                 "rules" => new JsonObject(),
+                "baseline" => "mcpprobe-lint-baseline.json",
                 _ => new JsonArray(),
             };
         }

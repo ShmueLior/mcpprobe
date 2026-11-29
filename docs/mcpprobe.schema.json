@@ -85,6 +85,11 @@
               }
             }
           }
+        },
+        "baseline": {
+          "description": "Lint baseline file written by 'mcpprobe lint --write-baseline', relative to this file. Findings in it never fail the run. Same as --baseline, which overrides it.",
+          "type": "string",
+          "minLength": 1
         }
       }
     }

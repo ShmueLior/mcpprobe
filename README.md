@@ -164,7 +164,8 @@ A server with legacy debt can keep its lint settings, and the findings it has de
     "ignore": [
       { "rule": "MCPP005", "tool": "sql_*", "reason": "Server convention: namespace_resource_verb-noun" },
       { "rule": "MCPP003", "tool": "legacy_export", "parameter": "opts" }
-    ]
+    ],
+    "baseline": "mcpprobe-lint-baseline.json"
   }
 }
 ```
@@ -176,6 +177,22 @@ A server with legacy debt can keep its lint settings, and the findings it has de
 - It holds lint settings only. It can't name a server to start or connect to, so a checked-out repository can't make `mcpprobe` run a command. `snapshot` and `diff` don't read it.
 
 In code, the same thing is `LintOptions.Suppressions.Add(new LintSuppression(RuleId: "MCPP005", ToolPattern: "sql_*"))`. The library does not read `mcpprobe.json`; hidden findings are in `LintReport.SuppressedFindings` and unused entries in `LintReport.UnusedSuppressions`.
+
+### Lint baseline
+
+To adopt lint on a server that already has findings, accept the current ones and fail only on new ones. Write a baseline once, commit it, and check against it in CI:
+
+```bash
+mcpprobe lint --stdio "dotnet run --project src/MyServer" --write-baseline mcpprobe-lint-baseline.json
+mcpprobe lint --stdio "dotnet run --project src/MyServer" --baseline mcpprobe-lint-baseline.json
+```
+
+- `--write-baseline <file>` writes every finding of the run (after `ignore`) and exits 0. It is sorted and has no timestamps, so a refresh is an easy diff to review. Run it with the same flags and config as CI (`--strict`, `--nested`).
+- `--baseline <file>`, or `"baseline"` in `mcpprobe.json` (relative to that file; the flag wins), hides the findings it lists. The report says `Hidden: 20 baselined.`, and new findings fail as usual. A missing or unreadable file is exit 2. Use either `--baseline` or `--write-baseline`, not both; `--write-baseline` ignores `"baseline"` from the config, so the first write works before the file exists.
+- An entry is a rule, a tool and an optional parameter. The message is not part of it, so a baseline survives wording changes in a new McpProbe, but a finding that changes meaning on the same tool and parameter stays hidden.
+- Entries that no longer match (the tool was fixed, renamed or removed) are listed under `Baseline: N entries no longer match.` They never fail the run; write the baseline again to drop them. Entries for a rule that did not run, such as MCPP010 without `--strict`, are not listed. A baseline written without `--strict` does not hide the `--strict` findings.
+
+In code: `new LintOptions { Baseline = LintBaseline.Load("mcpprobe-lint-baseline.json") }`, and `LintBaseline.FromReport(report).ToJson()` to write one. Hidden findings are in `LintReport.BaselinedFindings` and entries that matched nothing in `LintReport.StaleBaselineEntries`.
 
 ## CLI in CI
 
@@ -250,11 +267,13 @@ jobs:
           baseline: mcp-tools.json
 ```
 
-Inputs follow the CLI: `stdio`, `http`, or `from-file` (exactly one), plus `baseline` (default `mcp-tools.json`), `header`, `env`, `cwd`, `timeout`, `diff`, `lint`, `fail-on-non-breaking`, `fail-on`, `nested`, `rule`, `min-description-length`, `strict`, `transport`, `report`, `config`, `version`, and `source`. Both `diff` and `lint` are on by default. The Action fails the step on a breaking change or a lint finding at or above `--fail-on` (default `warning`, or `failOn` from [`mcpprobe.json`](#config-file-and-ignore-rules) when `fail-on` is empty).
+Inputs follow the CLI: `stdio`, `http`, or `from-file` (exactly one), plus `baseline` (default `mcp-tools.json`), `header`, `env`, `cwd`, `timeout`, `diff`, `lint`, `fail-on-non-breaking`, `fail-on`, `nested`, `rule`, `min-description-length`, `strict`, `transport`, `report`, `config`, `lint-baseline`, `version`, and `source`. Both `diff` and `lint` are on by default. The Action fails the step on a breaking change or a lint finding at or above `--fail-on` (default `warning`, or `failOn` from [`mcpprobe.json`](#config-file-and-ignore-rules) when `fail-on` is empty).
 
 `strict`, `transport`, and `report` are off by default, so an unchanged workflow runs the same commands as before. `strict` is lint-only. `transport` is only used with `http`. `report` is a directory, not a file: the Action writes `lint.html` and/or `diff.html` there (both checks run by default, so a single file path would overwrite one report with the other). The job summary stays the plain-text report. Upload is left to your workflow.
 
 `config` is the path of a [`mcpprobe.json`](#config-file-and-ignore-rules) for lint. Leave it empty and lint finds one on its own, starting in the step's working directory (the repository root after `actions/checkout`), so a committed `mcpprobe.json` is used without any input. `config` needs a CLI that has `--config`, the release after 0.4.0-preview; the Action fails fast with a message if the installed tool lacks it.
+
+`lint-baseline` is passed to lint as `--baseline` (the `baseline` input is the snapshot for `diff`). It overrides `"baseline"` in `mcpprobe.json` and has the same CLI requirement as `config`. There is no input to write a baseline; do that locally and commit the file.
 
 `strict` and `transport` also work against the 0.3.0-preview CLI. `report` needs a CLI that has `--report`, which is 0.4.0-preview or later. If you set `report` and the installed tool lacks the flag, the Action fails fast with a message instead of a generic "unrecognized option". Do not add these inputs to a workflow that pins `ShmueLior/mcpprobe@v0.3.0-preview`; that tag's wrapper does not have them.
 
@@ -301,7 +320,7 @@ steps:
       baseline: mcp-tools.json
 ```
 
-The template needs bash (Git Bash on Windows). It also accepts `strict`, `transport`, `report` (a directory, as in the Action) and `config`. Do not add those parameters to a pipeline that pins `refs/tags/v0.3.0-preview`; that tag's template does not have them. Upload is a separate step; the template does not publish an artifact:
+The template needs bash (Git Bash on Windows). It also accepts `strict`, `transport`, `report` (a directory, as in the Action), `config` and `lintBaseline`. Do not add those parameters to a pipeline that pins `refs/tags/v0.3.0-preview`; that tag's template does not have them. Upload is a separate step; the template does not publish an artifact:
 
 ```yaml
   - task: PublishPipelineArtifact@1

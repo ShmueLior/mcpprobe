@@ -72,6 +72,9 @@ parameters:
 - name: config
   type: string
   default: ''
+- name: lintBaseline
+  type: string
+  default: ''
 - name: transport
   type: string
   default: ''
@@ -133,6 +136,7 @@ steps:
     MCPPROBE_MIN_DESCRIPTION_LENGTH: ${{ parameters.minDescriptionLength }}
     MCPPROBE_STRICT: ${{ parameters.strict }}
     MCPPROBE_CONFIG: ${{ parameters.config }}
+    MCPPROBE_LINT_BASELINE: ${{ parameters.lintBaseline }}
     MCPPROBE_TRANSPORT: ${{ parameters.transport }}
     MCPPROBE_REPORT: ${{ parameters.report }}
     MCPPROBE_VERSION: ${{ parameters.version }}
