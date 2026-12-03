@@ -55,6 +55,22 @@ public sealed class PrintableTests
     }
 
     [Fact]
+    public void Truncate_KeepsRawTextAndFitsAfterEscape()
+    {
+        Assert.Equal("abcdefghijk", Printable.Truncate("abcdefghijk", 20));
+        Assert.Equal("abcdefg...", Printable.Truncate("abcdefghijk", 10));
+
+        // Budget is measured in escaped length, so a control char counts as 6.
+        Assert.Equal("ab...", Printable.Truncate("ab\u001bcdefgh", 8));
+        Assert.Equal("ab\u001b", Printable.Truncate("ab\u001b", 8));
+
+        var cut = Printable.Truncate("abcde😀fgh", 9);
+        Assert.Equal("abcde...", cut);
+        Assert.Equal("abcd😀...", Printable.Truncate("abcd😀fghij", 9));
+        Assert.Equal("abcde...", Printable.Text(cut, 9));
+    }
+
+    [Fact]
     public void HugeInput_IsFastAndBounded()
     {
         var huge = new string('\u001b', 5_000_000);

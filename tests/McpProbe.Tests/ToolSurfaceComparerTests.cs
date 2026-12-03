@@ -213,7 +213,8 @@ public sealed class ToolSurfaceComparerTests
 
         var change = Single(Diff(Tool("t", CityRequired), Tool("t", after)));
 
-        Assert.Equal((ToolSurfaceChangeKind.DescriptionChanged, ChangeSeverity.NonBreaking, "Description of parameter 'city' changed."), (change.Kind, change.Severity, change.Message));
+        Assert.Equal((ToolSurfaceChangeKind.DescriptionChanged, ChangeSeverity.NonBreaking, "Description of parameter 'city' changed from 'City.' to 'City name.'."), (change.Kind, change.Severity, change.Message));
+        Assert.Equal(("City.", "City name."), (change.Before, change.After));
     }
 
     [Fact]
