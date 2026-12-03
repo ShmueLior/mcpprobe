@@ -246,6 +246,27 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task Diff_DescriptionChange_ShowsBeforeAndAfter_AndExitsZeroUnlessFailOnNonBreaking()
+    {
+        var baseline = WriteSurface("base.json", Surface(Tool("t", description: "Old description for the tool.")));
+        var current = WriteSurface("current.json", Surface(Tool("t", description: "New description for the tool.")));
+        var report = _dir.File("diff.html");
+
+        var (exit, output, error) = await RunAsync("diff", "--baseline", baseline, "--from-file", current, "--report", report);
+
+        Assert.Equal(ExitCodes.Success, exit);
+        Assert.Equal("", error);
+        Assert.Contains("from 'Old description for the tool.' to 'New description for the tool.'", output, StringComparison.Ordinal);
+        var html = File.ReadAllText(report);
+        Assert.Contains("from &#39;Old description for the tool.&#39; to &#39;New description for the tool.&#39;", html, StringComparison.Ordinal);
+        Assert.Contains("Non-breaking changes only", html, StringComparison.Ordinal);
+
+        var flagged = await RunAsync("diff", "--baseline", baseline, "--from-file", current, "--fail-on-non-breaking");
+        Assert.Equal(ExitCodes.CheckFailed, flagged.Exit);
+        Assert.Contains("from 'Old description for the tool.' to 'New description for the tool.'", flagged.Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Report_SampleServerOverStdio_WritesBothReports()
     {
         var snapshot = _dir.File("mcp-tools.json");

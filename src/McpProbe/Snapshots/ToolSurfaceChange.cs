@@ -72,6 +72,20 @@ public enum ToolSurfaceChangeKind
 /// <param name="Message">A one-line, human-readable description.</param>
 public sealed record ToolSurfaceChange(string ToolName, string? Path, ToolSurfaceChangeKind Kind, ChangeSeverity Severity, string Message)
 {
+    /// <summary>
+    /// Gets the previous title or description when <see cref="Kind"/> is
+    /// <see cref="ToolSurfaceChangeKind.TitleChanged"/> or <see cref="ToolSurfaceChangeKind.DescriptionChanged"/>;
+    /// otherwise <see langword="null"/>. A missing value is <see langword="null"/>.
+    /// </summary>
+    public string? Before { get; init; }
+
+    /// <summary>
+    /// Gets the current title or description when <see cref="Kind"/> is
+    /// <see cref="ToolSurfaceChangeKind.TitleChanged"/> or <see cref="ToolSurfaceChangeKind.DescriptionChanged"/>;
+    /// otherwise <see langword="null"/>. A missing value is <see langword="null"/>.
+    /// </summary>
+    public string? After { get; init; }
+
     /// <summary>Gets whether the change can break clients.</summary>
     public bool IsBreaking => Severity == ChangeSeverity.Breaking;
 

@@ -210,6 +210,10 @@ McpProbe.Snapshots.ToolSurface.ToJson() -> string!
 McpProbe.Snapshots.ToolSurface.Tools.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Snapshots.ToolContract!>!
 McpProbe.Snapshots.ToolSurfaceChange
 McpProbe.Snapshots.ToolSurfaceChange.<Clone>$() -> McpProbe.Snapshots.ToolSurfaceChange!
+McpProbe.Snapshots.ToolSurfaceChange.After.get -> string?
+McpProbe.Snapshots.ToolSurfaceChange.After.init -> void
+McpProbe.Snapshots.ToolSurfaceChange.Before.get -> string?
+McpProbe.Snapshots.ToolSurfaceChange.Before.init -> void
 McpProbe.Snapshots.ToolSurfaceChange.Deconstruct(out string! ToolName, out string? Path, out McpProbe.Snapshots.ToolSurfaceChangeKind Kind, out McpProbe.Snapshots.ChangeSeverity Severity, out string! Message) -> void
 McpProbe.Snapshots.ToolSurfaceChange.Equals(McpProbe.Snapshots.ToolSurfaceChange? other) -> bool
 McpProbe.Snapshots.ToolSurfaceChange.IsBreaking.get -> bool

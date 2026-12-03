@@ -39,6 +39,40 @@ internal static class Printable
         return fits ? sb.ToString() : sb.Append(Ellipsis).ToString();
     }
 
+    /// <summary>
+    /// Returns <paramref name="value"/> as-is when its escaped form already fits in <paramref name="maxLength"/>;
+    /// otherwise a raw prefix plus <c>...</c> whose escaped form is at most <paramref name="maxLength"/> characters,
+    /// without splitting a surrogate pair. The result is not escaped, so it is safe to embed in a message that
+    /// will later go through <see cref="Text"/>.
+    /// </summary>
+    public static string Truncate(string value, int maxLength = DefaultMaxLength)
+    {
+        if (EscapedLengthAtMost(value, maxLength, escapeBackslash: true))
+        {
+            return value;
+        }
+
+        const string Ellipsis = "...";
+        var budget = Math.Max(maxLength - Ellipsis.Length, 0);
+        var rawLength = 0;
+        var escapedLength = 0;
+        for (var i = 0; i < value.Length; i++)
+        {
+            var isPair = char.IsHighSurrogate(value[i]) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]);
+            var pieceLength = isPair ? 2 : Escape(value[i], escapeBackslash: true).Length;
+            if (escapedLength + pieceLength > budget)
+            {
+                break;
+            }
+
+            escapedLength += pieceLength;
+            rawLength += isPair ? 2 : 1;
+            i += isPair ? 1 : 0;
+        }
+
+        return value[..rawLength] + Ellipsis;
+    }
+
     /// <summary>Measures the escaped length, stopping as soon as it passes <paramref name="maxLength"/>.</summary>
     private static bool EscapedLengthAtMost(string value, int maxLength, bool escapeBackslash)
     {

@@ -5,8 +5,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- `ToolSurfaceChange.Before` and `After` hold the previous and current title or description when that is what changed. Other change kinds leave them unset.
+
 ### Changed
 
+- Title and description changes in a tool-surface diff now include a short before and after (truncated and escaped), in the CLI, the HTML report, and snapshot check messages.
 - Package tags now include `mcp-server`, `dotnet` and `csharp`. The README opening line describes McpProbe as a .NET test kit for C# MCP server testing.
 
 ## [0.5.0-preview] - 2026-11-29

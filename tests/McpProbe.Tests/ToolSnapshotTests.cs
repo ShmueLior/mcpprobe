@@ -107,6 +107,23 @@ public sealed class ToolSnapshotTests : IDisposable
     }
 
     [Fact]
+    public void DescriptionChange_FailureMessageIncludesBeforeAndAfter()
+    {
+        WriteBaseline();
+        var current = Surface(Tool("get_forecast", CityRequired, description: "A new forecast description."), Tool("get_alerts"));
+
+        var error = Assert.Throws<McpProbeSnapshotException>(() =>
+            ToolSnapshot.Verify(current, options: Local(o => o.FailOnNonBreakingChanges = true)));
+
+        Assert.Contains("from '", error.Message, StringComparison.Ordinal);
+        Assert.Contains("to 'A new forecast description.'", error.Message, StringComparison.Ordinal);
+        Assert.NotNull(error.Diff);
+        var change = Assert.Single(error.Diff!.Changes);
+        Assert.Equal(ToolSurfaceChangeKind.DescriptionChanged, change.Kind);
+        Assert.Equal("A new forecast description.", change.After);
+    }
+
+    [Fact]
     public void UpdateMode_RewritesTheSnapshotAndPasses()
     {
         WriteBaseline();

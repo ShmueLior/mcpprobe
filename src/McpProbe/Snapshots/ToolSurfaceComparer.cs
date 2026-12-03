@@ -99,12 +99,12 @@ public static class ToolSurfaceComparer
         var tool = old.Name;
         if (!string.Equals(old.Title, cur.Title, StringComparison.Ordinal))
         {
-            changes.Add(new(tool, null, ToolSurfaceChangeKind.TitleChanged, ChangeSeverity.NonBreaking, "Title changed."));
+            changes.Add(TextChange(tool, path: null, ToolSurfaceChangeKind.TitleChanged, "Title", old.Title, cur.Title));
         }
 
         if (!string.Equals(old.Description, cur.Description, StringComparison.Ordinal))
         {
-            changes.Add(new(tool, null, ToolSurfaceChangeKind.DescriptionChanged, ChangeSeverity.NonBreaking, "Description changed."));
+            changes.Add(TextChange(tool, path: null, ToolSurfaceChangeKind.DescriptionChanged, "Description", old.Description, cur.Description));
         }
 
         CompareAnnotations(tool, old.Annotations, cur.Annotations, changes);
@@ -201,10 +201,18 @@ public static class ToolSurfaceComparer
         CompareType(context, side, path, old, cur);
         CompareEnum(context, side, path, old, cur);
 
-        if (path.Length > 0 &&
-            !string.Equals(JsonSchemaReader.GetString(old, "description"), JsonSchemaReader.GetString(cur, "description"), StringComparison.Ordinal))
+        var before = path.Length > 0 ? JsonSchemaReader.GetString(old, "description") : null;
+        var after = path.Length > 0 ? JsonSchemaReader.GetString(cur, "description") : null;
+        if (path.Length > 0 && !string.Equals(before, after, StringComparison.Ordinal))
         {
-            context.Add(side, path, ToolSurfaceChangeKind.DescriptionChanged, ChangeSeverity.NonBreaking, $"Description of {Describe(side, path)} changed.");
+            context.Add(
+                side,
+                path,
+                ToolSurfaceChangeKind.DescriptionChanged,
+                ChangeSeverity.NonBreaking,
+                $"Description of {Describe(side, path)} changed from {QuoteChangedText(before)} to {QuoteChangedText(after)}.",
+                before,
+                after);
         }
 
         CompareProperties(context, side, path, old, cur);
@@ -597,6 +605,19 @@ public static class ToolSurfaceComparer
         return narrower.All(t => wider.Contains(t) || (t == "integer" && wider.Contains("number")));
     }
 
+    // Each side is truncated on its own so a long "before" cannot hide the "after" in the message.
+    private const int ChangedTextPreviewLength = 120;
+
+    private static ToolSurfaceChange TextChange(string tool, string? path, ToolSurfaceChangeKind kind, string subject, string? before, string? after) =>
+        new(tool, path, kind, ChangeSeverity.NonBreaking, $"{subject} changed from {QuoteChangedText(before)} to {QuoteChangedText(after)}.")
+        {
+            Before = before,
+            After = after,
+        };
+
+    private static string QuoteChangedText(string? value) =>
+        value is null ? "(unset)" : "'" + Printable.Truncate(value, ChangedTextPreviewLength) + "'";
+
     private static string Join(string path, string name) => path.Length == 0 ? name : path + "." + name;
 
     private static string Describe(Side side, string path) => side switch
@@ -638,11 +659,11 @@ public static class ToolSurfaceComparer
         /// <summary>The (baseline, current) ref pairs being compared on the current path.</summary>
         public HashSet<(string? Old, string? Cur)> Expanding { get; } = [];
 
-        public void Add(Side side, string path, ToolSurfaceChangeKind kind, ChangeSeverity severity, string message)
+        public void Add(Side side, string path, ToolSurfaceChangeKind kind, ChangeSeverity severity, string message, string? before = null, string? after = null)
         {
             var prefix = side == Side.Input ? "input" : "output";
             var fullPath = path.Length == 0 ? prefix : path.StartsWith('[') ? prefix + path : prefix + "." + path;
-            changes.Add(new ToolSurfaceChange(tool, fullPath, kind, severity, message));
+            changes.Add(new ToolSurfaceChange(tool, fullPath, kind, severity, message) { Before = before, After = after });
         }
     }
 }
