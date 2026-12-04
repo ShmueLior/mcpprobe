@@ -131,7 +131,9 @@ internal static class MachineReadableOutput
         var occurrences = new Dictionary<(string, string, string, string), int>();
         foreach (var finding in report.Findings)
         {
-            results.Add(Result(finding.RuleId, LintLevel(finding.Severity), finding.Message, finding.ToolName, finding.ParameterName, artifactUri, occurrences, LintFinding.JsonKind(finding.Kind)));
+            // Tool findings omit kind so the fingerprint stays ruleId|tool|path, the same as format 1 on main.
+            var kind = finding.Kind == LintTargetKind.Tool ? null : LintFinding.JsonKind(finding.Kind);
+            results.Add(Result(finding.RuleId, LintLevel(finding.Severity), finding.Message, finding.ToolName, finding.ParameterName, artifactUri, occurrences, kind));
         }
 
         return Serialize(SarifLog(rules, results));
@@ -272,8 +274,9 @@ internal static class MachineReadableOutput
     /// <summary>
     /// A stable fingerprint of the finding's identity (rule, optional target kind, tool, path), not of the file contents
     /// or the message, so GitHub code scanning matches the same alert across runs even when the snapshot is rewritten.
-    /// Lint fingerprints are <c>ruleId|kind|tool|path</c>. Diff fingerprints stay <c>ruleId|tool|path</c> because the
-    /// change kind is already the rule id.
+    /// Lint fingerprints for a prompt, resource or resource template are <c>ruleId|kind|tool|path</c>. Tool lint
+    /// fingerprints and diff fingerprints stay <c>ruleId|tool|path</c>, so tool alerts match format 1 on main. Diff
+    /// omits kind because the change kind is already the rule id.
     /// </summary>
     private static string Fingerprint(string ruleId, string tool, string? path, Dictionary<(string, string, string, string), int> occurrences, string? targetKind)
     {

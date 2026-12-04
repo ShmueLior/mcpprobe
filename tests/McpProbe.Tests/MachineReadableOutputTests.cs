@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Json.Schema;
 using McpProbe.Internal;
@@ -331,6 +333,43 @@ public sealed class MachineReadableOutputTests
 
         using var tools = JsonDocument.Parse(LintWithFindings().ToJson());
         Assert.All(tools.RootElement.GetProperty("findings").EnumerateArray(), f => Assert.False(f.TryGetProperty("kind", out _)));
+    }
+
+    [Fact]
+    public void LintSarif_ToolFingerprints_MatchFormat1WithoutKind()
+    {
+        using var doc = JsonDocument.Parse(LintWithFindings().ToSarif("snapshots/mcp-tools.json"));
+        var byRule = doc.RootElement.GetProperty("runs")[0].GetProperty("results").EnumerateArray()
+            .ToDictionary(
+                r => r.GetProperty("ruleId").GetString()!,
+                r => r.GetProperty("partialFingerprints").GetProperty("primaryLocationLineHash").GetString()!,
+                StringComparer.Ordinal);
+
+        // Format 1 on main hashes tool findings as ruleId|tool|path, with no kind segment.
+        Assert.Equal("ae20849e3beccff5:1", byRule["MCPP001"]);
+        Assert.Equal("2e598172023df269:1", byRule["MCPP003"]);
+    }
+
+    [Fact]
+    public void LintSarif_PromptFingerprint_IncludesKind()
+    {
+        var empty = ToolSurface.Parse("""{"formatVersion":1,"tools":[]}""");
+        var report = ToolLinter.Lint(empty, [new ModelContextProtocol.Protocol.Prompt { Name = "code_review" }]);
+        var fingerprints = Fingerprints(report.ToSarif());
+
+        Assert.NotEmpty(report.Findings);
+        Assert.Equal(report.Findings.Count, fingerprints.Count);
+        for (var i = 0; i < report.Findings.Count; i++)
+        {
+            var finding = report.Findings[i];
+            Assert.Equal(LintTargetKind.Prompt, finding.Kind);
+            var withKind = finding.RuleId + "|" + LintFinding.JsonKind(finding.Kind) + "|" + finding.ToolName + "|" + (finding.ParameterName ?? "");
+            var withoutKind = finding.RuleId + "|" + finding.ToolName + "|" + (finding.ParameterName ?? "");
+            var expected = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(withKind)), 0, 8).ToLowerInvariant();
+            var toolForm = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(withoutKind)), 0, 8).ToLowerInvariant();
+            Assert.StartsWith(expected + ":", fingerprints[i], StringComparison.Ordinal);
+            Assert.False(fingerprints[i].StartsWith(toolForm, StringComparison.Ordinal));
+        }
     }
 
 }
