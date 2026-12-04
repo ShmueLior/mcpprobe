@@ -40,7 +40,7 @@ internal static class CliApp
 
     private static RootCommand BuildRootCommand(TextWriter stdout, TextWriter stderr, string? workingDirectory)
     {
-        var root = new RootCommand("Check an MCP server's tool surface: snapshot it, diff it against a committed snapshot, and lint it, including prompts when the server has them.")
+        var root = new RootCommand("Check an MCP server's tool surface: snapshot it, diff it against a committed snapshot, and lint it, including prompts and resource templates when the server has them.")
         {
             BuildSnapshotCommand(stdout, stderr),
             BuildDiffCommand(stdout, stderr, workingDirectory),

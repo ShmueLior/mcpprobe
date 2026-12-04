@@ -136,7 +136,7 @@ public sealed class LintReport
         {
             LintFinding.SeverityLabel(f.Severity),
             f.RuleId,
-            f.Kind == LintTargetKind.Tool ? Printable.Text(f.ToolName, 100) : $"{LintFinding.KindLabel(f.Kind)} {Printable.Text(f.ToolName, 100)}",
+            f.Kind == LintTargetKind.Tool ? Printable.Text(f.ToolName, 100) : $"{LintFinding.KindLabel(f.Kind)} {(f.ToolName.Length == 0 ? "(empty)" : Printable.Text(f.ToolName, 100))}",
             string.IsNullOrEmpty(f.ParameterName) ? string.Empty : Printable.Text(f.ParameterName, 100),
             Printable.Text(f.Message, 500),
             FindingFails(f) ? "yes" : "no",
