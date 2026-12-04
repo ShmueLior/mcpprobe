@@ -186,7 +186,7 @@ public sealed class McpProbeHost : IAsyncDisposable
     }
 
     /// <summary>
-    /// Lists the server's tools and lints them.
+    /// Lists the server's tools and lints them, and lints its prompts when the server declares the prompts capability.
     /// </summary>
     /// <param name="options">Lint options.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -194,7 +194,8 @@ public sealed class McpProbeHost : IAsyncDisposable
     public async Task<LintReport> LintToolsAsync(LintOptions? options = null, CancellationToken cancellationToken = default)
     {
         var surface = await ToolSurface.CaptureAsync(Client, cancellationToken).ConfigureAwait(false);
-        return ToolLinter.Lint(surface, options);
+        var prompts = await ListedContracts.ListPromptsAsync(Client, cancellationToken).ConfigureAwait(false);
+        return prompts is null ? ToolLinter.Lint(surface, options) : ToolLinter.Lint(surface, prompts, options);
     }
 
     /// <summary>

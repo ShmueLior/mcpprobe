@@ -11,7 +11,22 @@ namespace McpProbe.Linting;
 /// <param name="ParameterName">The parameter or schema path, or null for tool-level findings. Compared ordinally.</param>
 public sealed record LintBaselineEntry(string RuleId, string ToolName, string? ParameterName = null)
 {
-    internal static LintBaselineEntry Of(LintFinding finding) => new(finding.RuleId.ToUpperInvariant(), finding.ToolName, finding.ParameterName);
+    /// <summary>
+    /// Gets the item kind this entry applies to. Null matches any kind, which is how older baseline files behave.
+    /// </summary>
+    public LintTargetKind? Kind { get; init; }
+
+    internal static LintBaselineEntry Of(LintFinding finding) =>
+        new(finding.RuleId.ToUpperInvariant(), finding.ToolName, finding.ParameterName)
+        {
+            Kind = finding.Kind == LintTargetKind.Tool ? null : finding.Kind,
+        };
+
+    internal bool Matches(LintFinding finding) =>
+        string.Equals(RuleId, finding.RuleId, StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(ToolName, finding.ToolName, StringComparison.Ordinal) &&
+        string.Equals(ParameterName, finding.ParameterName, StringComparison.Ordinal) &&
+        (Kind is null || Kind == finding.Kind);
 
     internal string Describe() => ParameterName is null
         ? $"{RuleId} {Printable.Text(ToolName, 100)}"
@@ -105,10 +120,7 @@ public sealed class LintBaseline
             throw new FormatException("The lint baseline has no 'findings' array.");
         }
 
-        return new(findings.Select(node => node is JsonObject entry && Text(entry["rule"]) is { Length: > 0 } rule && Text(entry["tool"]) is { } tool &&
-            (entry["parameter"] is null || Text(entry["parameter"]) is not null)
-                ? new LintBaselineEntry(rule, tool, Text(entry["parameter"]))
-                : throw new FormatException("Every lint baseline finding needs a 'rule' and a 'tool' string, and 'parameter' must be a string when present.")));
+        return new(findings.Select(ReadEntry));
     }
 
     /// <summary>Serializes the baseline (indented, LF line endings, sorted), so the file is stable and easy to review.</summary>
@@ -124,6 +136,11 @@ public sealed class LintBaseline
                 node["parameter"] = entry.ParameterName;
             }
 
+            if (entry.Kind is { } kind && kind != LintTargetKind.Tool)
+            {
+                node["kind"] = LintFinding.KindLabel(kind);
+            }
+
             findings.Add(node);
         }
 
@@ -136,27 +153,56 @@ public sealed class LintBaseline
     /// An entry is not stale when it could not have matched: its rule did not run, or it is a nested path without nested checks.
     /// </summary>
     internal static (List<LintFinding> Active, List<LintFinding> Baselined, List<LintBaselineEntry> Stale) Apply(
-        List<LintFinding> all, List<LintFinding> active, LintBaseline? baseline, LintOptions options)
+        List<LintFinding> all, List<LintFinding> active, LintBaseline? baseline, LintOptions options, LintListedKinds listed = LintListedKinds.All)
     {
         if (baseline is null)
         {
             return (active, [], []);
         }
 
-        var accepted = baseline.Entries.ToHashSet();
         var kept = new List<LintFinding>();
         var baselined = new List<LintFinding>();
         foreach (var finding in active)
         {
-            (accepted.Contains(LintBaselineEntry.Of(finding)) ? baselined : kept).Add(finding);
+            (baseline.Entries.Any(e => e.Matches(finding)) ? baselined : kept).Add(finding);
         }
 
         // Compare with every finding, ignored ones too, so an entry that an ignore rule also covers is not called stale.
-        var found = all.Select(LintBaselineEntry.Of).ToHashSet();
         var stale = baseline.Entries
-            .Where(e => !found.Contains(e) && new LintSuppression(e.RuleId, ParameterPattern: e.ParameterName).CouldMatch(options))
+            .Where(e => !all.Any(e.Matches) && new LintSuppression(e.RuleId, ParameterPattern: e.ParameterName).CouldMatch(options) &&
+                (e.Kind is not { } kind || kind == LintTargetKind.Tool || listed.Includes(kind)))
             .ToList();
         return (kept, baselined, stale);
+    }
+
+    private static LintBaselineEntry ReadEntry(JsonNode? node)
+    {
+        if (node is not JsonObject entry || Text(entry["rule"]) is not { Length: > 0 } rule || Text(entry["tool"]) is not { } tool ||
+            (entry["parameter"] is not null && Text(entry["parameter"]) is null))
+        {
+            throw new FormatException("Every lint baseline finding needs a 'rule' and a 'tool' string, and 'parameter' must be a string when present.");
+        }
+
+        return new LintBaselineEntry(rule, tool, Text(entry["parameter"])) { Kind = ReadKind(entry) };
+    }
+
+    private static LintTargetKind? ReadKind(JsonObject entry)
+    {
+        if (!entry.ContainsKey("kind") || entry["kind"] is null)
+        {
+            return null;
+        }
+
+        var text = Text(entry["kind"]);
+        return text switch
+        {
+            "tool" => LintTargetKind.Tool,
+            "prompt" => LintTargetKind.Prompt,
+            "resource" => LintTargetKind.Resource,
+            "resource template" => LintTargetKind.ResourceTemplate,
+            "resourceTemplate" => LintTargetKind.ResourceTemplate,
+            _ => throw new FormatException($"Unknown lint baseline kind '{Printable.Text(text ?? string.Empty, 50)}'. Use tool, prompt, resource or resourceTemplate."),
+        };
     }
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;

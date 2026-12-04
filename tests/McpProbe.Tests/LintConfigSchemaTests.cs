@@ -70,7 +70,8 @@ public sealed class LintConfigSchemaTests
         var config = LintConfig.Parse(example, "mcpprobe.json");
 
         Assert.Equal(LintSeverity.Warning, config.FailOn);
-        Assert.Equal(2, config.Ignore.Count);
+        Assert.Equal(3, config.Ignore.Count);
+        Assert.Equal(LintTargetKind.Prompt, config.Ignore[2].Kind);
         Assert.Equal(2, config.Rules.Count);
         // Every key the loader knows is shown in the example.
         foreach (var key in LintConfig.LintKeys.Concat(LintConfig.IgnoreKeys))

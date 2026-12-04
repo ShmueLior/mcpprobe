@@ -12,10 +12,14 @@ namespace McpProbe.Linting;
 /// <param name="Reason">Why the finding is accepted. Never evaluated; it documents the entry.</param>
 public sealed record LintSuppression(string? RuleId = null, string? ToolPattern = null, string? ParameterPattern = null, string? Reason = null)
 {
+    /// <summary>Gets the item kind this entry applies to. Null matches any kind.</summary>
+    public LintTargetKind? Kind { get; init; }
+
     internal bool Matches(LintFinding finding) =>
         (RuleId is null || string.Equals(RuleId, finding.RuleId, StringComparison.OrdinalIgnoreCase)) &&
         (ToolPattern is null || GlobMatches(ToolPattern, finding.ToolName)) &&
-        (ParameterPattern is null || (finding.ParameterName is not null && GlobMatches(ParameterPattern, finding.ParameterName)));
+        (ParameterPattern is null || (finding.ParameterName is not null && GlobMatches(ParameterPattern, finding.ParameterName))) &&
+        (Kind is null || Kind == finding.Kind);
 
     /// <summary>Whether the entry could have matched in a run with these options. A rule that did not run can't have findings, so its entries aren't "unused".</summary>
     internal bool CouldMatch(LintOptions options)
@@ -51,12 +55,21 @@ public sealed record LintSuppression(string? RuleId = null, string? ToolPattern 
             parts.Add($"parameter {Printable.Text(ParameterPattern, 100)}");
         }
 
+        if (Kind is { } kind)
+        {
+            parts.Add($"kind {LintFinding.KindLabel(kind)}");
+        }
+
         return string.Join(", ", parts);
     }
 
+    /// <summary>Whether the entry is about a prompt, resource or resource template that this run did not list, so it can't be called unused.</summary>
+    internal bool TargetsUnlistedKind(LintListedKinds listed) =>
+        Kind is { } kind && kind != LintTargetKind.Tool && !listed.Includes(kind);
+
     /// <summary>Splits the findings into the ones to report and the ones a suppression hides, and lists the entries that hid nothing.</summary>
     internal static (List<LintFinding> Active, List<LintFinding> Hidden, List<LintSuppression> Unused) Apply(
-        List<LintFinding> findings, IList<LintSuppression> suppressions, LintOptions options)
+        List<LintFinding> findings, IList<LintSuppression> suppressions, LintOptions options, LintListedKinds listed = LintListedKinds.All)
     {
         if (suppressions.Count == 0)
         {
@@ -80,7 +93,7 @@ public sealed record LintSuppression(string? RuleId = null, string? ToolPattern 
             (matched ? hidden : active).Add(finding);
         }
 
-        var unused = suppressions.Where((s, i) => !used[i] && s.CouldMatch(options)).Distinct().ToList();
+        var unused = suppressions.Where((s, i) => !used[i] && s.CouldMatch(options) && !s.TargetsUnlistedKind(listed)).Distinct().ToList();
         return (active, hidden, unused);
     }
 

@@ -10,12 +10,29 @@ namespace McpProbe.Linting;
 /// <param name="Message">What is wrong and how to fix it.</param>
 public sealed record LintFinding(string RuleId, LintSeverity Severity, string ToolName, string? ParameterName, string Message)
 {
+    /// <summary>
+    /// Gets which kind of item this finding is about. Defaults to <see cref="LintTargetKind.Tool"/>.
+    /// </summary>
+    public LintTargetKind Kind { get; init; }
+
     /// <inheritdoc />
     public override string ToString()
     {
-        var target = ParameterName is null ? Printable.Text(ToolName, 100) : $"{Printable.Text(ToolName, 100)}.{Printable.Text(ParameterName, 100)}";
+        var name = string.IsNullOrEmpty(ParameterName) ? Printable.Text(ToolName, 100) : $"{Printable.Text(ToolName, 100)}.{Printable.Text(ParameterName, 100)}";
+        var target = Kind == LintTargetKind.Tool ? name : $"{KindLabel(Kind)} {name}";
         return $"{SeverityLabel(Severity)} {RuleId} {target}: {Printable.Text(Message, 500)}";
     }
+
+    internal static string KindLabel(LintTargetKind kind) => kind switch
+    {
+        LintTargetKind.Prompt => "prompt",
+        LintTargetKind.Resource => "resource",
+        LintTargetKind.ResourceTemplate => "resource template",
+        _ => "tool",
+    };
+
+    /// <summary>The JSON / baseline spelling of a kind: <c>tool</c>, <c>prompt</c>, <c>resource</c> or <c>resourceTemplate</c>.</summary>
+    internal static string JsonKind(LintTargetKind kind) => kind == LintTargetKind.ResourceTemplate ? "resourceTemplate" : KindLabel(kind);
 
     internal static string SeverityLabel(LintSeverity severity) => severity switch
     {

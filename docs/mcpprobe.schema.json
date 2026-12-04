@@ -79,6 +79,10 @@
                 "type": "string",
                 "minLength": 1
               },
+              "kind": {
+                "description": "Item kind: tool, prompt, resource or resourceTemplate. Omitted matches any kind.",
+                "enum": ["tool", "prompt", "resource", "resourceTemplate"]
+              },
               "reason": {
                 "description": "Why the finding is accepted. Not evaluated.",
                 "type": "string"
@@ -119,7 +123,15 @@
         "MCPP013",
         "MCPP014",
         "MCPP015",
-        "MCPP016"
+        "MCPP016",
+        "MCPP017",
+        "MCPP018",
+        "MCPP019",
+        "MCPP020",
+        "MCPP021",
+        "MCPP022",
+        "MCPP023",
+        "MCPP024"
       ]
     }
   }

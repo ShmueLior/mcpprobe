@@ -249,6 +249,134 @@
                   "tools"
                 ]
               }
+            },
+            {
+              "id": "MCPP017",
+              "name": "MCPP017",
+              "shortDescription": {
+                "text": "Prompt has no description"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP018",
+              "name": "MCPP018",
+              "shortDescription": {
+                "text": "Prompt description is too short"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP019",
+              "name": "MCPP019",
+              "shortDescription": {
+                "text": "Prompt argument has no description"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP020",
+              "name": "MCPP020",
+              "shortDescription": {
+                "text": "Prompt name doesn't follow MCP naming guidance"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP021",
+              "name": "MCPP021",
+              "shortDescription": {
+                "text": "Prompt names mix naming styles"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP022",
+              "name": "MCPP022",
+              "shortDescription": {
+                "text": "Prompt argument names mix naming styles"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP023",
+              "name": "MCPP023",
+              "shortDescription": {
+                "text": "Prompt argument name is vague"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP024",
+              "name": "MCPP024",
+              "shortDescription": {
+                "text": "Prompt description only restates the name"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
             }
           ]
         }

@@ -1,6 +1,8 @@
 using System.CommandLine;
+using McpProbe.Internal;
 using McpProbe.Snapshots;
 using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 namespace McpProbe.Cli;
 
@@ -128,7 +130,13 @@ internal sealed class ServerOptions
     /// <summary>The <c>--from-file</c> snapshot path as typed, or null when the surface comes from a server.</summary>
     internal string? FromFilePath(ParseResult parse) => _file is null ? null : parse.GetValue(_file);
 
-    public async Task<ToolSurface> CaptureAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken)
+    public async Task<ToolSurface> CaptureAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken) =>
+        (await CaptureCoreAsync(parse, stderr, includeListedContracts: false, cancellationToken).ConfigureAwait(false)).Surface;
+
+    public async Task<(ToolSurface Surface, IReadOnlyList<Prompt>? Prompts)> CaptureForLintAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken) =>
+        await CaptureCoreAsync(parse, stderr, includeListedContracts: true, cancellationToken).ConfigureAwait(false);
+
+    private async Task<(ToolSurface Surface, IReadOnlyList<Prompt>? Prompts)> CaptureCoreAsync(ParseResult parse, TextWriter stderr, bool includeListedContracts, CancellationToken cancellationToken)
     {
         if (_file is not null && parse.GetValue(_file) is { } file)
         {
@@ -138,7 +146,7 @@ internal sealed class ServerOptions
                 throw new FileNotFoundException($"Snapshot file not found: {path}", path);
             }
 
-            return ToolSurface.Parse(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false));
+            return (ToolSurface.Parse(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false)), null);
         }
 
         var timeoutSeconds = parse.GetValue(_timeout);
@@ -166,7 +174,14 @@ internal sealed class ServerOptions
             var client = await ServerConnector.ConnectAsync(target, serverStderr, challenge, timeout.Token).ConfigureAwait(false);
             await using (client.ConfigureAwait(false))
             {
-                return await ToolSurface.CaptureAsync(client, timeout.Token).ConfigureAwait(false);
+                var surface = await ToolSurface.CaptureAsync(client, timeout.Token).ConfigureAwait(false);
+                if (!includeListedContracts)
+                {
+                    return (surface, null);
+                }
+
+                var prompts = await ListedContracts.ListPromptsAsync(client, timeout.Token).ConfigureAwait(false);
+                return (surface, prompts);
             }
         }
         catch (Exception ex)
