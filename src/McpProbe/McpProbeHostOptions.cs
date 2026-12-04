@@ -30,4 +30,16 @@ public sealed class McpProbeHostOptions
     /// Logger factory used by both the server and the client. Defaults to a no-op logger factory.
     /// </summary>
     public ILoggerFactory? LoggerFactory { get; set; }
+
+    /// <summary>
+    /// Whether the in-memory server shows the real exception (type and message) when a tool, prompt or resource
+    /// throws, instead of the SDK's generic "An error occurred invoking 'tool'." text. Defaults to <see langword="true"/>.
+    /// Set it to <see langword="false"/> to see the same text a remote client would get.
+    /// </summary>
+    /// <remarks>
+    /// The exception message is forwarded as-is (truncated), so avoid throwing exceptions that carry secrets, or
+    /// turn this off. When the server configures an explicit alternate call-tool handler, tool exceptions stay generic;
+    /// prompts and resources are still covered.
+    /// </remarks>
+    public bool IncludeServerExceptions { get; set; } = true;
 }

@@ -657,7 +657,7 @@ public sealed class CliTests : IDisposable
 
         Assert.Equal(ExitCodes.Error, exit);
         Assert.Equal(
-            $"error: 401 Unauthorized from {stub.Url}. The server wants authentication (WWW-Authenticate: Bearer resource_metadata=\"http://example.test/.well-known/x\"). Pass --header 'Authorization: Bearer <token>'.",
+            $"error: 401 Unauthorized from {stub.Url}. The server wants authentication (WWW-Authenticate: Bearer resource_metadata=\"http://example.test/.well-known/x\"). Pass --header 'Authorization: Bearer <token>', or --bearer-env <VAR> to read the token from an environment variable.",
             error.TrimEnd());
     }
 
@@ -669,7 +669,7 @@ public sealed class CliTests : IDisposable
         var (exit, _, error) = await RunAsync("lint", "--http", stub.Url, "--header", "authorization: Bearer nope", "--timeout", "10");
 
         Assert.Equal(ExitCodes.Error, exit);
-        Assert.Equal($"error: 401 Unauthorized from {stub.Url}. The credentials in --header were rejected.", error.TrimEnd());
+        Assert.Equal($"error: 401 Unauthorized from {stub.Url}. The credentials were rejected.", error.TrimEnd());
         Assert.DoesNotContain("nope", error, StringComparison.Ordinal);
     }
 

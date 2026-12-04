@@ -36,6 +36,21 @@ inputs:
       log these values; they often carry tokens.
     required: false
     default: ''
+  bearer-env:
+    description: >-
+      Name of an environment variable that holds a bearer token for the http
+      server. Sends 'Authorization: Bearer <value>'. The input is the variable
+      name, not the token, so the token never appears in the command line.
+      Requires a CLI that has --bearer-env.
+    required: false
+    default: ''
+  header-env:
+    description: >-
+      HTTP headers whose values are read from environment variables, as
+      'Name: VAR', one per line. Only used with http. Requires a CLI that has
+      --header-env.
+    required: false
+    default: ''
   env:
     description: Environment variables for the stdio server as NAME=value, one per line.
     required: false
@@ -151,6 +166,8 @@ runs:
         MCPPROBE_FROM_FILE: ${{ inputs.from-file }}
         MCPPROBE_BASELINE: ${{ inputs.baseline }}
         MCPPROBE_HEADER: ${{ inputs.header }}
+        MCPPROBE_BEARER_ENV: ${{ inputs.bearer-env }}
+        MCPPROBE_HEADER_ENV: ${{ inputs.header-env }}
         MCPPROBE_ENV: ${{ inputs.env }}
         MCPPROBE_CWD: ${{ inputs.cwd }}
         MCPPROBE_TIMEOUT: ${{ inputs.timeout }}

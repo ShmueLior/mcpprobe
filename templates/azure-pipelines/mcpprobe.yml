@@ -36,6 +36,12 @@ parameters:
 - name: header
   type: string
   default: ''
+- name: bearerEnv
+  type: string
+  default: ''
+- name: headerEnv
+  type: string
+  default: ''
 - name: env
   type: string
   default: ''
@@ -124,6 +130,8 @@ steps:
     MCPPROBE_FROM_FILE: ${{ parameters.fromFile }}
     MCPPROBE_BASELINE: ${{ parameters.baseline }}
     MCPPROBE_HEADER: ${{ parameters.header }}
+    MCPPROBE_BEARER_ENV: ${{ parameters.bearerEnv }}
+    MCPPROBE_HEADER_ENV: ${{ parameters.headerEnv }}
     MCPPROBE_ENV: ${{ parameters.env }}
     MCPPROBE_CWD: ${{ parameters.cwd }}
     MCPPROBE_TIMEOUT: ${{ parameters.timeout }}
