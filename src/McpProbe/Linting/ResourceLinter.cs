@@ -92,7 +92,8 @@ public static partial class ToolLinter
 
     private static void CheckResourceIdentity(string id, HashSet<string> seen, LintOptions options, List<LintFinding> findings)
     {
-        if (string.IsNullOrWhiteSpace(id) || !Uri.TryCreate(id, UriKind.Absolute, out var uri) || uri.Scheme.Length == 0)
+        // Uri.TryCreate treats a rooted path like "/docs/a.txt" (or "C:\a.txt" on Windows) as a file URI, so also require a scheme in the text.
+        if (string.IsNullOrWhiteSpace(id) || !SchemePrefix().IsMatch(id) || !Uri.TryCreate(id, UriKind.Absolute, out var uri) || uri.Scheme.Length == 0)
         {
             Add(findings, options, LintRules.InvalidOrDuplicateIdentity, id, null,
                 string.IsNullOrWhiteSpace(id)

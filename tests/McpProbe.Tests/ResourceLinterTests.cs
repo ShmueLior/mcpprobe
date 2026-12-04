@@ -107,6 +107,7 @@ public sealed class ResourceLinterTests
     [Theory]
     [InlineData("")]
     [InlineData("readme.txt")]
+    [InlineData("/docs/readme.txt")]
     public void MCPP026_InvalidResourceUri_WithResources(string uri)
     {
         var findings = Lint(new LintListedContracts { Resources = [R(uri)] }, new LintOptions { LintResources = true });
@@ -206,5 +207,13 @@ public sealed class ResourceLinterTests
 
         Assert.Null(contracts.ResourceTemplates);
         Assert.Null(contracts.Resources);
+    }
+
+    [Fact]
+    public void FindingToString_EmptyIdentity_ShowsPlaceholder()
+    {
+        var finding = Assert.Single(Lint(new LintListedContracts { ResourceTemplates = [T("")] }), f => f.RuleId == "MCPP026");
+
+        Assert.StartsWith("error MCPP026 resource template (empty):", finding.ToString(), StringComparison.Ordinal);
     }
 }
