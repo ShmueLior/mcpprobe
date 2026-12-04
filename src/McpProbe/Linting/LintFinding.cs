@@ -18,7 +18,7 @@ public sealed record LintFinding(string RuleId, LintSeverity Severity, string To
     /// <inheritdoc />
     public override string ToString()
     {
-        var name = ParameterName is null ? Printable.Text(ToolName, 100) : $"{Printable.Text(ToolName, 100)}.{Printable.Text(ParameterName, 100)}";
+        var name = string.IsNullOrEmpty(ParameterName) ? Printable.Text(ToolName, 100) : $"{Printable.Text(ToolName, 100)}.{Printable.Text(ParameterName, 100)}";
         var target = Kind == LintTargetKind.Tool ? name : $"{KindLabel(Kind)} {name}";
         return $"{SeverityLabel(Severity)} {RuleId} {target}: {Printable.Text(Message, 500)}";
     }

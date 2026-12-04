@@ -279,4 +279,20 @@ public sealed class PromptLinterTests
 
         Assert.Empty(report.UnusedSuppressions);
     }
+
+    [Fact]
+    public void Baseline_NullKind_IsTreatedAsOmitted()
+    {
+        var baseline = LintBaseline.Parse("""{"formatVersion":1,"findings":[{"rule":"MCPP017","tool":"search","kind":null}]}""");
+
+        Assert.Null(Assert.Single(baseline.Entries).Kind);
+    }
+
+    [Fact]
+    public void FindingToString_EmptyArgumentName_HasNoTrailingDot()
+    {
+        var finding = new LintFinding("MCPP019", LintSeverity.Warning, "p_one", "", "Argument has no description.") { Kind = LintTargetKind.Prompt };
+
+        Assert.StartsWith("warning MCPP019 prompt p_one:", finding.ToString(), StringComparison.Ordinal);
+    }
 }

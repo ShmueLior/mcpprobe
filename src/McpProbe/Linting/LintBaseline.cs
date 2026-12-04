@@ -188,7 +188,7 @@ public sealed class LintBaseline
 
     private static LintTargetKind? ReadKind(JsonObject entry)
     {
-        if (!entry.ContainsKey("kind"))
+        if (!entry.ContainsKey("kind") || entry["kind"] is null)
         {
             return null;
         }
