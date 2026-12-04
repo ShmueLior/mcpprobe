@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using McpProbe.Assertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -186,6 +187,62 @@ public sealed class ServerExceptionTests
                 }
             }),
         });
+
+        var result = await CallAsync(probe, "throw_invalid_operation");
+
+        Assert.Equal(["InvalidOperationException"], seen);
+        Assert.Contains("InvalidOperationException: The input string 'abc'", Text(result), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("postconfigure-insert0")]
+    [InlineData("postconfigure-add")]
+    [InlineData("configure-add")]
+    [InlineData("builder")]
+    public async Task UserFilter_RegisteredAnyWay_StillSeesTheRawException(string how)
+    {
+        var seen = new List<string>();
+        McpRequestFilter<CallToolRequestParams, CallToolResult> userFilter = next => async (request, cancellationToken) =>
+        {
+            try
+            {
+                return await next(request, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                seen.Add(ex.GetType().Name);
+                throw;
+            }
+        };
+
+        await using var probe = await McpProbeHost.StartAsync(
+            mcp =>
+            {
+                mcp.WithTools<ThrowingTools>();
+                if (how == "builder")
+                {
+                    mcp.WithRequestFilters(f => f.AddCallToolFilter(userFilter));
+                }
+            },
+            new McpProbeHostOptions
+            {
+                ConfigureServices = services =>
+                {
+                    if (how == "postconfigure-insert0")
+                    {
+                        services.PostConfigure<McpServerOptions>(o => o.Filters.Request.CallToolFilters.Insert(0, userFilter));
+                    }
+                    else if (how == "postconfigure-add")
+                    {
+                        services.PostConfigure<McpServerOptions>(o => o.Filters.Request.CallToolFilters.Add(userFilter));
+                    }
+                    else if (how == "configure-add")
+                    {
+                        services.Configure<McpServerOptions>(o => o.Filters.Request.CallToolFilters.Add(userFilter));
+                    }
+                },
+            },
+            Ct);
 
         var result = await CallAsync(probe, "throw_invalid_operation");
 

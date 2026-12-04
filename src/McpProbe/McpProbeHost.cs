@@ -93,10 +93,11 @@ public sealed class McpProbeHost : IAsyncDisposable
             .WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         configureServer(builder);
 
-        // Registered after the caller's callbacks, so the exception filters end up outside the caller's own filters.
+        // PostConfigure runs after every Configure callback, and the filters go to index 0, so they end up outside the
+        // caller's own filters (even ones the caller adds with PostConfigure or inserts at 0).
         if (options?.IncludeServerExceptions ?? true)
         {
-            services.Configure<McpServerOptions>(ServerExceptionFilters.AddUnlessAlternateToolHandler);
+            services.PostConfigure<McpServerOptions>(ServerExceptionFilters.AddUnlessAlternateToolHandler);
         }
 
         // Tools may take ILogger<T>; make that resolvable even when the caller registered no logging.
