@@ -8,7 +8,7 @@ using ModelContextProtocol.Protocol;
 namespace McpProbe.Snapshots;
 
 /// <summary>
-/// A server's tool surface: every tool's name, description, input schema, output schema and annotations.
+/// A server's tool surface: every tool's name, description, input schema, output schema, annotations and icons.
 /// This is what gets written to a snapshot file and compared between versions.
 /// </summary>
 public sealed class ToolSurface
@@ -49,7 +49,8 @@ public sealed class ToolSurface
                 tool.Description,
                 CanonicalElement(tool.InputSchema) ?? EmptyObjectSchema(),
                 tool.OutputSchema is { } output ? CanonicalElement(output) : null,
-                annotations));
+                annotations,
+                CopyIcons(tool.Icons)));
         }
 
         return Create(contracts);
@@ -129,7 +130,7 @@ public sealed class ToolSurface
                 annotations = new ToolContractAnnotations(ReadBool(a, "readOnlyHint"), ReadBool(a, "destructiveHint"), ReadBool(a, "idempotentHint"), ReadBool(a, "openWorldHint"));
             }
 
-            contracts.Add(new ToolContract(name, JsonSchemaReader.GetString(tool, "title"), JsonSchemaReader.GetString(tool, "description"), input, output, annotations));
+            contracts.Add(new ToolContract(name, JsonSchemaReader.GetString(tool, "title"), JsonSchemaReader.GetString(tool, "description"), input, output, annotations, ReadIcons(tool)));
         }
 
         try
@@ -176,6 +177,11 @@ public sealed class ToolSurface
                 node["annotations"] = annotations;
             }
 
+            if (tool.Icons is { Count: > 0 } icons)
+            {
+                node["icons"] = WriteIcons(icons);
+            }
+
             tools.Add(node);
         }
 
@@ -220,6 +226,137 @@ public sealed class ToolSurface
 
     private static bool? ReadBool(JsonObject obj, string name) =>
         obj[name] is JsonValue v && v.TryGetValue(out bool b) ? b : null;
+
+    private static List<IconContract>? CopyIcons(IList<Icon>? icons)
+    {
+        if (icons is null || icons.Count == 0)
+        {
+            return null;
+        }
+
+        var copied = new List<IconContract>(icons.Count);
+        foreach (var icon in icons)
+        {
+            if (icon is null)
+            {
+                continue;
+            }
+
+            copied.Add(new IconContract(icon.Source ?? string.Empty, icon.MimeType, icon.Sizes?.ToArray(), icon.Theme));
+        }
+
+        return copied.Count == 0 ? null : copied;
+    }
+
+    private static List<IconContract>? ReadIcons(JsonObject tool)
+    {
+        if (!tool.ContainsKey("icons"))
+        {
+            return null;
+        }
+
+        if (tool["icons"] is not JsonArray array)
+        {
+            throw new FormatException("The 'icons' field of a tool must be an array.");
+        }
+
+        if (array.Count == 0)
+        {
+            return null;
+        }
+
+        var icons = new List<IconContract>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonObject icon || JsonSchemaReader.GetString(icon, "src") is not { Length: > 0 } src)
+            {
+                throw new FormatException("Every icon in the snapshot needs a non-empty 'src'.");
+            }
+
+            icons.Add(new IconContract(src, ReadOptionalString(icon, "mimeType"), ReadSizes(icon), ReadOptionalString(icon, "theme")));
+        }
+
+        return icons;
+    }
+
+    private static string? ReadOptionalString(JsonObject obj, string name)
+    {
+        if (!obj.ContainsKey(name))
+        {
+            return null;
+        }
+
+        if (obj[name] is JsonValue value && value.TryGetValue(out string? text) && text is not null)
+        {
+            return text;
+        }
+
+        throw new FormatException($"The icon '{name}' field must be a string.");
+    }
+
+    private static List<string>? ReadSizes(JsonObject icon)
+    {
+        if (!icon.ContainsKey("sizes"))
+        {
+            return null;
+        }
+
+        if (icon["sizes"] is not JsonArray array)
+        {
+            throw new FormatException("The icon 'sizes' field must be an array of strings.");
+        }
+
+        if (array.Count == 0)
+        {
+            return null;
+        }
+
+        var sizes = new List<string>(array.Count);
+        foreach (var item in array)
+        {
+            if (item is not JsonValue value || !value.TryGetValue(out string? size) || size is null)
+            {
+                throw new FormatException("The icon 'sizes' field must be an array of strings.");
+            }
+
+            sizes.Add(size);
+        }
+
+        return sizes;
+    }
+
+    private static JsonArray WriteIcons(IReadOnlyList<IconContract> icons)
+    {
+        var array = new JsonArray();
+        foreach (var icon in icons)
+        {
+            var node = new JsonObject { ["src"] = icon.Source };
+            if (icon.MimeType is not null)
+            {
+                node["mimeType"] = icon.MimeType;
+            }
+
+            if (icon.Sizes is { Count: > 0 } sizes)
+            {
+                var sizesNode = new JsonArray();
+                foreach (var size in sizes)
+                {
+                    sizesNode.Add(size);
+                }
+
+                node["sizes"] = sizesNode;
+            }
+
+            if (icon.Theme is not null)
+            {
+                node["theme"] = icon.Theme;
+            }
+
+            array.Add(node);
+        }
+
+        return array;
+    }
 
     private static void AddBool(JsonObject obj, string name, bool? value)
     {

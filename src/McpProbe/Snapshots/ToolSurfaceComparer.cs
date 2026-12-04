@@ -17,7 +17,7 @@ namespace McpProbe.Snapshots;
 /// a new enum value or a looser constraint.
 /// </para>
 /// <para>
-/// Non-breaking: added tools, optional parameters and output properties, description, title and annotation changes,
+/// Non-breaking: added tools, optional parameters and output properties, description, title, annotation and icon changes,
 /// widened input types and looser input constraints. Other JSON Schema keywords (<c>allOf</c>, <c>anyOf</c>, <c>oneOf</c> and so on) are
 /// reported as <see cref="ToolSurfaceChangeKind.KeywordChanged"/> without being classified.
 /// </para>
@@ -108,6 +108,7 @@ public static class ToolSurfaceComparer
         }
 
         CompareAnnotations(tool, old.Annotations, cur.Annotations, changes);
+        CompareIcons(tool, old.Icons, cur.Icons, changes);
 
         var context = new Context(tool, changes);
         CompareRoot(context, Side.Input, JsonSchemaReader.FromElement(old.InputSchema), JsonSchemaReader.FromElement(cur.InputSchema));
@@ -603,6 +604,66 @@ public static class ToolSurfaceComparer
         }
 
         return narrower.All(t => wider.Contains(t) || (t == "integer" && wider.Contains("number")));
+    }
+
+    private static void CompareIcons(string tool, IReadOnlyList<IconContract>? old, IReadOnlyList<IconContract>? cur, List<ToolSurfaceChange> changes)
+    {
+        if (IconContract.ListsEqual(old, cur))
+        {
+            return;
+        }
+
+        changes.Add(new(
+            tool,
+            null,
+            ToolSurfaceChangeKind.IconsChanged,
+            ChangeSeverity.NonBreaking,
+            $"Icons changed from {FormatIcons(old)} to {FormatIcons(cur)}."));
+    }
+
+    private static string FormatIcons(IReadOnlyList<IconContract>? icons)
+    {
+        if (icons is null || icons.Count == 0)
+        {
+            return "(unset)";
+        }
+
+        var parts = new List<string>(icons.Count);
+        foreach (var icon in icons)
+        {
+            var fields = new List<string> { "src: '" + Printable.Truncate(DisplayIconSource(icon.Source), ChangedTextPreviewLength) + "'" };
+            if (icon.MimeType is not null)
+            {
+                fields.Add("mimeType: '" + Printable.Truncate(icon.MimeType, ChangedTextPreviewLength) + "'");
+            }
+
+            if (icon.Sizes is { Count: > 0 })
+            {
+                fields.Add("sizes: [" + string.Join(", ", icon.Sizes.Select(s => "'" + Printable.Truncate(s, ChangedTextPreviewLength) + "'")) + "]");
+            }
+
+            if (icon.Theme is not null)
+            {
+                fields.Add("theme: '" + Printable.Truncate(icon.Theme, ChangedTextPreviewLength) + "'");
+            }
+
+            parts.Add("{" + string.Join(", ", fields) + "}");
+        }
+
+        return "[" + string.Join(", ", parts) + "]";
+    }
+
+    private static string DisplayIconSource(string source)
+    {
+        if (!source.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            return source;
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetByteCount(source);
+        var comma = source.IndexOf(',');
+        var prefix = comma < 0 ? "data:" : source[..(comma + 1)];
+        return prefix + "..." + " (" + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + " bytes)";
     }
 
     // Each side is truncated on its own so a long "before" cannot hide the "after" in the message.
