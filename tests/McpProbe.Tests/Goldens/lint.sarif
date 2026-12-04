@@ -377,6 +377,70 @@
                   "tools"
                 ]
               }
+            },
+            {
+              "id": "MCPP025",
+              "name": "MCPP025",
+              "shortDescription": {
+                "text": "Resource or resource template has no description"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP026",
+              "name": "MCPP026",
+              "shortDescription": {
+                "text": "Missing, invalid or duplicate identity"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP027",
+              "name": "MCPP027",
+              "shortDescription": {
+                "text": "Resource or resource template has no name"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP028",
+              "name": "MCPP028",
+              "shortDescription": {
+                "text": "Invalid icon"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
             }
           ]
         }
