@@ -33,7 +33,10 @@ public sealed class ServerExceptionTests
         var result = await CallAsync(probe, "throw_invalid_operation");
 
         Assert.True(result.IsError);
-        Assert.Equal("An error occurred invoking 'throw_invalid_operation': InvalidOperationException: The input string 'abc' was not in a correct format.", Text(result));
+        var text = Text(result);
+        Assert.Equal("An error occurred invoking 'throw_invalid_operation': InvalidOperationException: The input string 'abc' was not in a correct format.", text);
+        Assert.DoesNotContain("ServerExceptionTests", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(".cs:", text, StringComparison.Ordinal);
 
         var failure = Assert.Throws<McpProbeAssertionException>(() => McpAssert.That(result).Succeeded());
         Assert.Contains("InvalidOperationException: The input string 'abc' was not in a correct format.", failure.Message, StringComparison.Ordinal);
@@ -355,6 +358,7 @@ public sealed class ServerExceptionTests
         Assert.False(ServerExceptionFilters.ShouldPassThrough(new OperationCanceledException("tool canceled itself"), CancellationToken.None));
         Assert.False(ServerExceptionFilters.ShouldPassThrough(new InvalidOperationException("boom"), canceled.Token));
         Assert.True(ServerExceptionFilters.ShouldPassThrough(new McpException("known"), CancellationToken.None));
+        Assert.True(ServerExceptionFilters.ShouldPassThrough(new InputRequiredException(inputRequests: null, requestState: "state"), CancellationToken.None));
     }
 
     [Fact]
