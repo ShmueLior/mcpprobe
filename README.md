@@ -11,6 +11,7 @@ A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SD
 - **Tool surface snapshots.** Commit `mcp-tools.json`, and the test fails when a change would break existing clients.
 - **Lint rules** for tool names, descriptions and parameters.
 - **`mcpprobe` CLI** that runs the snapshot and lint checks against any MCP server over stdio or HTTP, for CI.
+- **GitHub Action.** The `McpProbe tool surface check` Action installs `McpProbe.Cli` and runs `diff` and `lint` in CI. See [GitHub Actions](#github-actions).
 
 Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8 and .NET 10, on ModelContextProtocol 2.4.0.
 
@@ -236,7 +237,11 @@ To keep the files from a CI run, upload them as an artifact. `if: always()` keep
 
 ### GitHub Actions
 
-The `McpProbe tool surface check` Action installs the same `McpProbe.Cli` version as the tag you pin, then runs `diff` and `lint`. It needs `actions/setup-dotnet` (a .NET 8 or .NET 10 SDK) and your server already built. Reports go to the job summary. Pin an exact release tag that includes the Action (0.3.0-preview or later):
+This is the .NET / NuGet McpProbe Action from [`ShmueLior/mcpprobe`](https://github.com/ShmueLior/mcpprobe). It is not the similarly named MCP security or health-check Actions on the GitHub Marketplace.
+
+The `McpProbe tool surface check` Action installs the same `McpProbe.Cli` version as the tag you pin, then runs `diff` and `lint`. It needs `actions/checkout`, `actions/setup-dotnet` (a .NET 8 or .NET 10 SDK), and your server already built. Reports go to the job summary.
+
+Pin an exact release tag that includes the Action (0.3.0-preview or later), for example `ShmueLior/mcpprobe@v0.5.0-preview`. Do not pin `@main`. There is no supported floating `@v0` or `@v1` tag until 1.0.
 
 ```yaml
 name: CI
@@ -267,7 +272,48 @@ jobs:
           baseline: mcp-tools.json
 ```
 
-Inputs follow the CLI: `stdio`, `http`, or `from-file` (exactly one), plus `baseline` (default `mcp-tools.json`), `header`, `env`, `cwd`, `timeout`, `diff`, `lint`, `fail-on-non-breaking`, `fail-on`, `nested`, `rule`, `min-description-length`, `strict`, `transport`, `report`, `config`, `lint-baseline`, `version`, and `source`. Both `diff` and `lint` are on by default. The Action fails the step on a breaking change or a lint finding at or above `--fail-on` (default `warning`, or `failOn` from [`mcpprobe.json`](#config-file-and-ignore-rules) when `fail-on` is empty).
+Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are on by default. The Action fails the step on a breaking change or a lint finding at or above `--fail-on` (default `warning`, or `failOn` from [`mcpprobe.json`](#config-file-and-ignore-rules) when `fail-on` is empty).
+
+`header` and `env` often carry tokens. Do not log these values.
+
+#### Inputs
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `stdio` | empty | Start the server with this command line and talk to it over stdio, for example "dotnet run --project src/MyServer -c Release". Pass exactly one of stdio, http, or from-file. |
+| `http` | empty | Connect to a server over HTTP (Streamable HTTP, falling back to SSE), for example http://localhost:5000/mcp. |
+| `from-file` | empty | Read the current tool surface from a snapshot file instead of a server. |
+| `baseline` | `mcp-tools.json` | The committed snapshot to compare against (diff only). |
+| `header` | empty | HTTP headers as 'Name: value', one per line. Only used with http. Do not log these values; they often carry tokens. |
+| `env` | empty | Environment variables for the stdio server as NAME=value, one per line. |
+| `cwd` | empty | Working directory for the stdio server. |
+| `timeout` | `60` | Seconds to wait for the server to start and list its tools. |
+| `diff` | `true` | Run mcpprobe diff against the baseline. |
+| `lint` | `true` | Run mcpprobe lint. |
+| `fail-on-non-breaking` | `false` | Also fail (exit 1) on non-breaking changes, so the snapshot stays up to date. |
+| `fail-on` | empty | Lowest lint severity that fails the job: error, warning, info, or none. Leave empty to use failOn from mcpprobe.json, or warning if the file does not set it. |
+| `nested` | `false` | Also lint nested object properties and array items, not just top-level parameters. |
+| `rule` | empty | Lint rule severity overrides, one RULE=severity per line, for example MCPP007=none. |
+| `min-description-length` | empty | Minimum tool description length for MCPP002. Leave empty to use the CLI default (20). |
+| `strict` | `false` | Also run schema-portability lint rules MCPP009-MCPP012 (lint only). Off by default. |
+| `config` | empty | Path to a mcpprobe.json for lint. Leave empty to let lint find one, starting in the working directory and going up to the repository root. Requires a CLI that has --config. |
+| `lint-baseline` | empty | Path to a lint baseline written by 'mcpprobe lint --write-baseline'. Findings in it don't fail lint. Not the snapshot (that is baseline). Overrides baseline in mcpprobe.json. Requires a CLI that has lint --baseline. |
+| `transport` | empty | Pin the HTTP transport: auto, streamable-http, or sse. Only used with http. Leave empty to use the CLI default (auto). |
+| `report` | empty | Directory where HTML reports are written (lint.html and/or diff.html). This input is a directory, not a file; the CLI --report flag takes a file. Leave empty to skip writing HTML files. Requires a CLI that has --report. |
+| `version` | `0.5.0-preview` | Exact McpProbe.Cli version to install. Defaults to the same version as this repository's package. Do not set this to latest. |
+| `source` | empty | If set, the only NuGet source used to install McpProbe.Cli (a folder of nupkgs, or a feed URL). Use this to install a just-packed build in CI. |
+
+None of the inputs is marked required in `action.yml`. The wrapper still needs exactly one of `stdio`, `http`, or `from-file`.
+
+#### Outputs
+
+| Output | Description |
+| --- | --- |
+| `conclusion` | Outcome of the checks: passed, failed, or error. |
+| `diff-exit` | Exit code of mcpprobe diff. Empty if diff was skipped. |
+| `lint-exit` | Exit code of mcpprobe lint. Empty if lint was skipped. |
+| `lint-report` | Path to lint.html if that file was written. Empty otherwise. |
+| `diff-report` | Path to diff.html if that file was written. Empty otherwise. |
 
 `strict`, `transport`, and `report` are off by default, so an unchanged workflow runs the same commands as before. `strict` is lint-only. `transport` is only used with `http`. `report` is a directory, not a file: the Action writes `lint.html` and/or `diff.html` there (both checks run by default, so a single file path would overwrite one report with the other). The job summary stays the plain-text report. Upload is left to your workflow.
 
@@ -280,7 +326,7 @@ Inputs follow the CLI: `stdio`, `http`, or `from-file` (exactly one), plus `base
 ```yaml
       - name: Check MCP tool surface
         id: mcpprobe
-        uses: ShmueLior/mcpprobe@<tag-that-includes-these-inputs>
+        uses: ShmueLior/mcpprobe@v0.5.0-preview
         with:
           stdio: dotnet run --no-build --project src/MyServer -c Release
           baseline: mcp-tools.json
@@ -292,8 +338,6 @@ Inputs follow the CLI: `stdio`, `http`, or `from-file` (exactly one), plus `base
           name: mcpprobe-reports
           path: mcpprobe-reports/
 ```
-
-The `lint-report` and `diff-report` outputs are the paths of the files that were written (empty if that check did not write one).
 
 ### Azure Pipelines
 
