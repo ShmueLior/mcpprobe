@@ -74,6 +74,11 @@ internal static class MachineReadableOutput
                 ["severity"] = LintFinding.SeverityLabel(finding.Severity),
                 ["tool"] = finding.ToolName,
             };
+            if (finding.Kind != LintTargetKind.Tool)
+            {
+                node["kind"] = LintFinding.JsonKind(finding.Kind);
+            }
+
             AddIfPresent(node, "path", finding.ParameterName);
             node["message"] = finding.Message;
             node["failsTheRun"] = report.FindingFails(finding);
@@ -123,10 +128,10 @@ internal static class MachineReadableOutput
         }
 
         var results = new JsonArray();
-        var occurrences = new Dictionary<(string, string, string), int>();
+        var occurrences = new Dictionary<(string, string, string, string), int>();
         foreach (var finding in report.Findings)
         {
-            results.Add(Result(finding.RuleId, LintLevel(finding.Severity), finding.Message, finding.ToolName, finding.ParameterName, artifactUri, occurrences));
+            results.Add(Result(finding.RuleId, LintLevel(finding.Severity), finding.Message, finding.ToolName, finding.ParameterName, artifactUri, occurrences, LintFinding.JsonKind(finding.Kind)));
         }
 
         return Serialize(SarifLog(rules, results));
@@ -142,7 +147,7 @@ internal static class MachineReadableOutput
         }
 
         var results = new JsonArray();
-        var occurrences = new Dictionary<(string, string, string), int>();
+        var occurrences = new Dictionary<(string, string, string, string), int>();
         foreach (var change in diff.Changes)
         {
             var result = Result(
@@ -239,7 +244,7 @@ internal static class MachineReadableOutput
         ["properties"] = new JsonObject { ["tags"] = new JsonArray("mcp", "tools") },
     };
 
-    private static JsonObject Result(string ruleId, string level, string message, string tool, string? path, string? artifactUri, Dictionary<(string, string, string), int> occurrences) => new()
+    private static JsonObject Result(string ruleId, string level, string message, string tool, string? path, string? artifactUri, Dictionary<(string, string, string, string), int> occurrences, string? targetKind = null) => new()
     {
         ["ruleId"] = ruleId,
         ["level"] = level,
@@ -260,23 +265,27 @@ internal static class MachineReadableOutput
         },
         ["partialFingerprints"] = new JsonObject
         {
-            ["primaryLocationLineHash"] = Fingerprint(ruleId, tool, path, occurrences),
+            ["primaryLocationLineHash"] = Fingerprint(ruleId, tool, path, occurrences, targetKind),
         },
     };
 
     /// <summary>
-    /// A stable fingerprint of the finding's identity (rule, tool, path), not of the file contents or the message,
-    /// so GitHub code scanning matches the same alert across runs even when the snapshot is rewritten.
+    /// A stable fingerprint of the finding's identity (rule, optional target kind, tool, path), not of the file contents
+    /// or the message, so GitHub code scanning matches the same alert across runs even when the snapshot is rewritten.
+    /// Lint fingerprints are <c>ruleId|kind|tool|path</c>. Diff fingerprints stay <c>ruleId|tool|path</c> because the
+    /// change kind is already the rule id.
     /// </summary>
-    private static string Fingerprint(string ruleId, string tool, string? path, Dictionary<(string, string, string), int> occurrences)
+    private static string Fingerprint(string ruleId, string tool, string? path, Dictionary<(string, string, string, string), int> occurrences, string? targetKind)
     {
         // One diff can report several changes with the same kind, tool and path (allowed values removed and added,
         // or two constraints on one parameter). GitHub tells identical fingerprints apart with the ":N" suffix, in
         // order of appearance, so number repeats the same way instead of emitting the same fingerprint twice.
-        var key = (ruleId, tool, path ?? string.Empty);
+        var key = (ruleId, targetKind ?? string.Empty, tool, path ?? string.Empty);
         occurrences.TryGetValue(key, out var seen);
         occurrences[key] = seen + 1;
-        var identity = ruleId + "|" + tool + "|" + (path ?? string.Empty);
+        var identity = targetKind is null
+            ? ruleId + "|" + tool + "|" + (path ?? string.Empty)
+            : ruleId + "|" + targetKind + "|" + tool + "|" + (path ?? string.Empty);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(identity));
         return Convert.ToHexString(hash, 0, 8).ToLowerInvariant() + ":" + (seen + 1).ToString(CultureInfo.InvariantCulture);
     }

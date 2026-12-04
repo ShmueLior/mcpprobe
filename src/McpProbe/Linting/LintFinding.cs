@@ -31,6 +31,9 @@ public sealed record LintFinding(string RuleId, LintSeverity Severity, string To
         _ => "tool",
     };
 
+    /// <summary>The JSON / baseline spelling of a kind: <c>tool</c>, <c>prompt</c>, <c>resource</c> or <c>resourceTemplate</c>.</summary>
+    internal static string JsonKind(LintTargetKind kind) => kind == LintTargetKind.ResourceTemplate ? "resourceTemplate" : KindLabel(kind);
+
     internal static string SeverityLabel(LintSeverity severity) => severity switch
     {
         LintSeverity.Error => "error",

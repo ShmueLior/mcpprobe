@@ -62,6 +62,7 @@
         "ruleId": { "type": "string", "pattern": "^MCPP[0-9]{3}$" },
         "severity": { "enum": ["info", "warning", "error"] },
         "tool": { "type": "string" },
+        "kind": { "description": "The item kind. Omitted for tools; prompt, resource or resourceTemplate otherwise.", "enum": ["tool", "prompt", "resource", "resourceTemplate"] },
         "path": { "description": "The parameter or schema path. Omitted for tool-level findings.", "type": "string" },
         "message": { "type": "string" },
         "failsTheRun": { "type": "boolean" }

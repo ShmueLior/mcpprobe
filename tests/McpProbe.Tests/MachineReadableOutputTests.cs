@@ -316,4 +316,21 @@ public sealed class MachineReadableOutputTests
         Assert.All(ids, id => Assert.Matches("^[a-z]+(-[a-z]+)*$", id));
         Assert.Contains("output-schema-removed", ids);
     }
+    [Fact]
+    public void LintJson_PromptFinding_IncludesKind_AndToolFindingsOmitIt()
+    {
+        var empty = ToolSurface.Parse("""{"formatVersion":1,"tools":[]}""");
+        var json = ToolLinter.Lint(empty, [new ModelContextProtocol.Protocol.Prompt { Name = "code_review" }]).ToJson();
+
+        using (var doc = JsonDocument.Parse(json))
+        {
+            Assert.Equal("prompt", doc.RootElement.GetProperty("findings")[0].GetProperty("kind").GetString());
+        }
+
+        AssertValid(Path.Combine(RepoRoot(), "docs", "mcpprobe-report.schema.json"), json);
+
+        using var tools = JsonDocument.Parse(LintWithFindings().ToJson());
+        Assert.All(tools.RootElement.GetProperty("findings").EnumerateArray(), f => Assert.False(f.TryGetProperty("kind", out _)));
+    }
+
 }
