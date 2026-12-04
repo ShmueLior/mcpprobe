@@ -1,5 +1,6 @@
 using System.IO.Pipelines;
 using System.Runtime.CompilerServices;
+using McpProbe.Internal;
 using McpProbe.Linting;
 using McpProbe.Snapshots;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,6 +92,13 @@ public sealed class McpProbeHost : IAsyncDisposable
             .AddMcpServer(serverOptions => options?.ConfigureServer?.Invoke(serverOptions))
             .WithStreamServerTransport(clientToServer.Reader.AsStream(), serverToClient.Writer.AsStream());
         configureServer(builder);
+
+        // PostConfigure runs after every Configure callback, and the filters go to index 0, so they end up outside the
+        // caller's own filters (even ones the caller adds with PostConfigure or inserts at 0).
+        if (options?.IncludeServerExceptions ?? true)
+        {
+            services.PostConfigure<McpServerOptions>(ServerExceptionFilters.AddUnlessAlternateToolHandler);
+        }
 
         // Tools may take ILogger<T>; make that resolvable even when the caller registered no logging.
         if (loggerFactory is not null)
