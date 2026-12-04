@@ -26,6 +26,10 @@
           "description": "Also check nested object properties and array items. Same as --nested.",
           "type": "boolean"
         },
+        "resources": {
+          "description": "Also lint the resources from resources/list. Resource templates are always linted. Same as --resources.",
+          "type": "boolean"
+        },
         "minDescriptionLength": {
           "description": "Minimum tool description length for MCPP002. Same as --min-description-length. Default: 20.",
           "type": "integer",
@@ -131,7 +135,11 @@
         "MCPP021",
         "MCPP022",
         "MCPP023",
-        "MCPP024"
+        "MCPP024",
+        "MCPP025",
+        "MCPP026",
+        "MCPP027",
+        "MCPP028"
       ]
     }
   }

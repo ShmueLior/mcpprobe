@@ -217,7 +217,7 @@ public sealed class LintConfigTests : IDisposable
             lint[key] = key switch
             {
                 "failOn" => "info",
-                "strict" or "nested" => true,
+                "strict" or "nested" or "resources" => true,
                 "minDescriptionLength" or "minDescriptionWords" => 1,
                 "rules" => new JsonObject(),
                 "baseline" => "mcpprobe-lint-baseline.json",

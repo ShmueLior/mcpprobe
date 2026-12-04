@@ -138,7 +138,7 @@ public sealed class LintBaseline
 
             if (entry.Kind is { } kind && kind != LintTargetKind.Tool)
             {
-                node["kind"] = LintFinding.KindLabel(kind);
+                node["kind"] = LintFinding.JsonKind(kind);
             }
 
             findings.Add(node);

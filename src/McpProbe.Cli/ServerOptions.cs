@@ -1,5 +1,6 @@
 using System.CommandLine;
 using McpProbe.Internal;
+using McpProbe.Linting;
 using McpProbe.Snapshots;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -131,12 +132,12 @@ internal sealed class ServerOptions
     internal string? FromFilePath(ParseResult parse) => _file is null ? null : parse.GetValue(_file);
 
     public async Task<ToolSurface> CaptureAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken) =>
-        (await CaptureCoreAsync(parse, stderr, includeListedContracts: false, cancellationToken).ConfigureAwait(false)).Surface;
+        (await CaptureCoreAsync(parse, stderr, includeListedContracts: false, includeResources: false, cancellationToken).ConfigureAwait(false)).Surface;
 
-    public async Task<(ToolSurface Surface, IReadOnlyList<Prompt>? Prompts)> CaptureForLintAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken) =>
-        await CaptureCoreAsync(parse, stderr, includeListedContracts: true, cancellationToken).ConfigureAwait(false);
+    public async Task<(ToolSurface Surface, LintListedContracts? Contracts)> CaptureForLintAsync(ParseResult parse, TextWriter stderr, bool includeResources, CancellationToken cancellationToken) =>
+        await CaptureCoreAsync(parse, stderr, includeListedContracts: true, includeResources, cancellationToken).ConfigureAwait(false);
 
-    private async Task<(ToolSurface Surface, IReadOnlyList<Prompt>? Prompts)> CaptureCoreAsync(ParseResult parse, TextWriter stderr, bool includeListedContracts, CancellationToken cancellationToken)
+    private async Task<(ToolSurface Surface, LintListedContracts? Contracts)> CaptureCoreAsync(ParseResult parse, TextWriter stderr, bool includeListedContracts, bool includeResources, CancellationToken cancellationToken)
     {
         if (_file is not null && parse.GetValue(_file) is { } file)
         {
@@ -174,14 +175,14 @@ internal sealed class ServerOptions
             var client = await ServerConnector.ConnectAsync(target, serverStderr, challenge, timeout.Token).ConfigureAwait(false);
             await using (client.ConfigureAwait(false))
             {
-                var surface = await ToolSurface.CaptureAsync(client, timeout.Token).ConfigureAwait(false);
                 if (!includeListedContracts)
                 {
-                    return (surface, null);
+                    return (await ToolSurface.CaptureAsync(client, timeout.Token).ConfigureAwait(false), null);
                 }
 
-                var prompts = await ListedContracts.ListPromptsAsync(client, timeout.Token).ConfigureAwait(false);
-                return (surface, prompts);
+                var contracts = await ListedContracts.ListAsync(client, includeResources, timeout.Token).ConfigureAwait(false);
+                var surface = ToolSurface.FromTools(contracts.Tools ?? []);
+                return (surface, contracts);
             }
         }
         catch (Exception ex)

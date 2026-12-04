@@ -80,6 +80,18 @@ public static class LintRules
     /// <summary>MCPP024: the prompt description only restates the prompt name or title.</summary>
     public static readonly LintRule PromptDescriptionRestatesName = new("MCPP024", "Prompt description only restates the name", LintSeverity.Warning);
 
+    /// <summary>MCPP025: a resource template (or a listed resource, with <see cref="LintOptions.LintResources"/>) has no description.</summary>
+    public static readonly LintRule ResourceMissingDescription = new("MCPP025", "Resource or resource template has no description", LintSeverity.Warning);
+
+    /// <summary>MCPP026: a resource uri, resource template uriTemplate or prompt name is missing, invalid, or listed more than once.</summary>
+    public static readonly LintRule InvalidOrDuplicateIdentity = new("MCPP026", "Missing, invalid or duplicate identity", LintSeverity.Error);
+
+    /// <summary>MCPP027: a resource template (or a listed resource, with <see cref="LintOptions.LintResources"/>) has no name.</summary>
+    public static readonly LintRule ResourceMissingName = new("MCPP027", "Resource or resource template has no name", LintSeverity.Warning);
+
+    /// <summary>MCPP028: an icon has a missing or non-http(s)/data src, a bad mimeType, size or theme.</summary>
+    public static readonly LintRule InvalidIcon = new("MCPP028", "Invalid icon", LintSeverity.Warning);
+
     /// <summary>Gets all built-in rules, ordered by id.</summary>
     public static IReadOnlyList<LintRule> All { get; } =
     [
@@ -106,6 +118,10 @@ public static class LintRules
         InconsistentPromptArgumentNaming,
         VaguePromptArgumentName,
         PromptDescriptionRestatesName,
+        ResourceMissingDescription,
+        InvalidOrDuplicateIdentity,
+        ResourceMissingName,
+        InvalidIcon,
     ];
 
     internal static bool IsPortabilityRule(string ruleId) =>

@@ -373,6 +373,29 @@ public sealed class MachineReadableOutputTests
     }
 
     [Fact]
+    public void LintJson_ResourceFindings_IncludeKind()
+    {
+        var empty = ToolSurface.Parse("{\"formatVersion\":1,\"tools\":[]}");
+        var contracts = new LintListedContracts
+        {
+            ResourceTemplates = [new ModelContextProtocol.Protocol.ResourceTemplate { UriTemplate = "weather://cities/{city}", Name = "cities" }],
+            Resources = [new ModelContextProtocol.Protocol.Resource { Uri = "file:///a.txt", Name = "readme" }],
+        };
+        var json = ToolLinter.Lint(empty, contracts, new LintOptions { LintResources = true }).ToJson();
+
+        using (var doc = JsonDocument.Parse(json))
+        {
+            var kinds = doc.RootElement.GetProperty("findings").EnumerateArray()
+                .Select(f => f.GetProperty("kind").GetString())
+                .ToHashSet(StringComparer.Ordinal);
+            Assert.Contains("resourceTemplate", kinds);
+            Assert.Contains("resource", kinds);
+        }
+
+        AssertValid(Path.Combine(RepoRoot(), "docs", "mcpprobe-report.schema.json"), json);
+    }
+
+    [Fact]
     public void DiffJson_IconChange_IsIconsChanged()
     {
         var cur = Tool("t");

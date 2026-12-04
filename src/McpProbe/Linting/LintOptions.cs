@@ -69,6 +69,12 @@ public sealed class LintOptions
     public bool CheckNestedParameters { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to also lint the resources from <c>resources/list</c> (MCPP025-MCPP028). Defaults to <see langword="false"/>,
+    /// because file-style servers can list hundreds of resources. Resource templates are always linted when the server lists them.
+    /// </summary>
+    public bool LintResources { get; set; }
+
+    /// <summary>
     /// Gets or sets whether to run the schema-portability rules MCPP009-MCPP012 (bare boolean schemas, type unions,
     /// untyped schemas and remote <c>$ref</c>s), matching MCP Inspector's <c>--strict</c> checks. Defaults to <see langword="false"/>.
     /// A portability rule also runs when its id is set in <see cref="Severities"/>, even if this is <see langword="false"/>;
