@@ -170,6 +170,13 @@ McpProbe.McpProbeHostOptions.McpProbeHostOptions() -> void
 McpProbe.Snapshots.ChangeSeverity
 McpProbe.Snapshots.ChangeSeverity.Breaking = 1 -> McpProbe.Snapshots.ChangeSeverity
 McpProbe.Snapshots.ChangeSeverity.NonBreaking = 0 -> McpProbe.Snapshots.ChangeSeverity
+McpProbe.Snapshots.IconContract
+McpProbe.Snapshots.IconContract.Equals(McpProbe.Snapshots.IconContract? other) -> bool
+McpProbe.Snapshots.IconContract.IconContract(string! source, string? mimeType = null, System.Collections.Generic.IReadOnlyList<string!>? sizes = null, string? theme = null) -> void
+McpProbe.Snapshots.IconContract.MimeType.get -> string?
+McpProbe.Snapshots.IconContract.Sizes.get -> System.Collections.Generic.IReadOnlyList<string!>?
+McpProbe.Snapshots.IconContract.Source.get -> string!
+McpProbe.Snapshots.IconContract.Theme.get -> string?
 McpProbe.Snapshots.McpProbeSnapshotException
 McpProbe.Snapshots.McpProbeSnapshotException.Diff.get -> McpProbe.Snapshots.ToolSurfaceDiff?
 McpProbe.Snapshots.McpProbeSnapshotException.McpProbeSnapshotException() -> void
@@ -191,6 +198,7 @@ McpProbe.Snapshots.SnapshotOptions.Update.set -> void
 McpProbe.Snapshots.ToolContract
 McpProbe.Snapshots.ToolContract.Annotations.get -> McpProbe.Snapshots.ToolContractAnnotations?
 McpProbe.Snapshots.ToolContract.Description.get -> string?
+McpProbe.Snapshots.ToolContract.Icons.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Snapshots.IconContract!>?
 McpProbe.Snapshots.ToolContract.InputSchema.get -> System.Text.Json.JsonElement
 McpProbe.Snapshots.ToolContract.Name.get -> string!
 McpProbe.Snapshots.ToolContract.OutputSchema.get -> System.Text.Json.JsonElement?
@@ -238,6 +246,7 @@ McpProbe.Snapshots.ToolSurfaceChangeKind.BecameOptional = 8 -> McpProbe.Snapshot
 McpProbe.Snapshots.ToolSurfaceChangeKind.BecameRequired = 7 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.ConstraintChanged = 14 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.DescriptionChanged = 3 -> McpProbe.Snapshots.ToolSurfaceChangeKind
+McpProbe.Snapshots.ToolSurfaceChangeKind.IconsChanged = 15 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.EnumChanged = 10 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.KeywordChanged = 13 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.OutputSchemaAdded = 11 -> McpProbe.Snapshots.ToolSurfaceChangeKind
@@ -276,6 +285,8 @@ override McpProbe.Linting.LintRule.ToString() -> string!
 override McpProbe.Linting.LintSuppression.Equals(object? obj) -> bool
 override McpProbe.Linting.LintSuppression.GetHashCode() -> int
 override McpProbe.Linting.LintSuppression.ToString() -> string!
+override McpProbe.Snapshots.IconContract.Equals(object? obj) -> bool
+override McpProbe.Snapshots.IconContract.GetHashCode() -> int
 override McpProbe.Snapshots.ToolContractAnnotations.Equals(object? obj) -> bool
 override McpProbe.Snapshots.ToolContractAnnotations.GetHashCode() -> int
 override McpProbe.Snapshots.ToolContractAnnotations.ToString() -> string!

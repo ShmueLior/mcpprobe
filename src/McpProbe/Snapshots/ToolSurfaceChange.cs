@@ -62,6 +62,9 @@ public enum ToolSurfaceChangeKind
     /// <c>uniqueItems</c>, <c>const</c> or <c>additionalProperties</c> (and its siblings) changed.
     /// </summary>
     ConstraintChanged,
+
+    /// <summary>A tool's icons changed. Presentation only, so this is non-breaking.</summary>
+    IconsChanged,
 }
 
 /// <summary>One difference between a baseline and a current tool surface.</summary>

@@ -104,7 +104,7 @@
           "enum": [
             "tool-added", "tool-removed", "title-changed", "description-changed", "annotations-changed",
             "property-added", "property-removed", "became-required", "became-optional", "type-changed",
-            "enum-changed", "output-schema-added", "output-schema-removed", "keyword-changed", "constraint-changed"
+            "enum-changed", "output-schema-added", "output-schema-removed", "keyword-changed", "constraint-changed", "icons-changed"
           ]
         },
         "severity": { "enum": ["breaking", "nonBreaking"] },

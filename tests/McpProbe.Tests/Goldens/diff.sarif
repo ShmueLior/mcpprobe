@@ -249,6 +249,22 @@
                   "tools"
                 ]
               }
+            },
+            {
+              "id": "icons-changed",
+              "name": "icons-changed",
+              "shortDescription": {
+                "text": "Tool icons changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
             }
           ]
         }
