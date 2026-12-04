@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- `--bearer-env <VAR>` and `--header-env 'Name: VAR'` on the CLI: HTTP authentication read from environment variables, so tokens are not on the command line. Later sources win for the same header name (`--header`, then `--header-env`, then `--bearer-env`). A missing or empty variable is exit 2 and names the variable, not the value. GitHub Action inputs `bearer-env` and `header-env`, and Azure Pipelines parameters `bearerEnv` and `headerEnv`, pass the variable names through. They need a CLI that has these flags.
+- A 401 now says `The credentials were rejected.` (it used to say `The credentials in --header were rejected.`), and the hint for a missing token also mentions `--bearer-env`.
+
 - `ToolSurfaceChange.Before` and `After` hold the previous and current title or description when that is what changed. Other change kinds leave them unset.
 
 ### Changed

@@ -275,6 +275,14 @@ config_path=$(trim_ws "${MCPPROBE_CONFIG:-}")
 if [[ -n "$config_path" && "$run_lint" == true ]]; then
   require_cli_flag config --config
 fi
+bearer_env=$(trim_ws "${MCPPROBE_BEARER_ENV:-}")
+if [[ -n "${MCPPROBE_HEADER_ENV:-}" ]]; then
+  require_cli_flag header-env --header-env
+fi
+if [[ -n "$bearer_env" ]]; then
+  require_cli_flag bearer-env --bearer-env
+fi
+
 lint_baseline=$(trim_ws "${MCPPROBE_LINT_BASELINE:-}")
 if [[ -n "$lint_baseline" && "$run_lint" == true ]]; then
   require_cli_flag lint-baseline --baseline
@@ -297,6 +305,10 @@ fi
 while IFS= read -r line; do
   common_args+=(--header "$line")
 done < <(each_nonempty_line "${MCPPROBE_HEADER:-}")
+while IFS= read -r line; do
+  common_args+=(--header-env "$line")
+done < <(each_nonempty_line "${MCPPROBE_HEADER_ENV:-}")
+[[ -n "$bearer_env" ]] && common_args+=(--bearer-env "$bearer_env")
 while IFS= read -r line; do
   common_args+=(--env "$line")
 done < <(each_nonempty_line "${MCPPROBE_ENV:-}")
