@@ -195,7 +195,7 @@ public sealed class McpProbeHost : IAsyncDisposable
     {
         var surface = await ToolSurface.CaptureAsync(Client, cancellationToken).ConfigureAwait(false);
         var prompts = await ListedContracts.ListPromptsAsync(Client, cancellationToken).ConfigureAwait(false);
-        return ToolLinter.Lint(surface, prompts, options);
+        return prompts is null ? ToolLinter.Lint(surface, options) : ToolLinter.Lint(surface, prompts, options);
     }
 
     /// <summary>

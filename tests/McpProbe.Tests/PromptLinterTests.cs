@@ -30,7 +30,7 @@ public sealed class PromptLinterTests
     public void NoPromptsListed_NoPromptFindings()
     {
         Assert.Empty(ToolLinter.Lint(Empty).Findings);
-        Assert.Empty(ToolLinter.Lint(Empty, prompts: null).Findings);
+        Assert.Empty(ToolLinter.Lint(Empty, (LintOptions?)null).Findings);
     }
 
     [Fact]
@@ -254,7 +254,7 @@ public sealed class PromptLinterTests
     {
         var baseline = LintBaseline.Parse("""{"formatVersion":1,"findings":[{"rule":"MCPP017","tool":"search","kind":"prompt"}]}""");
 
-        var report = ToolLinter.Lint(Empty, prompts: null, new LintOptions { Baseline = baseline });
+        var report = ToolLinter.Lint(Empty, new LintOptions { Baseline = baseline });
 
         Assert.Empty(report.StaleBaselineEntries);
     }
@@ -275,7 +275,7 @@ public sealed class PromptLinterTests
         var options = new LintOptions();
         options.Suppressions.Add(new LintSuppression(RuleId: "MCPP017") { Kind = LintTargetKind.Prompt });
 
-        var report = ToolLinter.Lint(Empty, prompts: null, options);
+        var report = ToolLinter.Lint(Empty, options);
 
         Assert.Empty(report.UnusedSuppressions);
     }
@@ -295,4 +295,29 @@ public sealed class PromptLinterTests
 
         Assert.StartsWith("warning MCPP019 prompt p_one:", finding.ToString(), StringComparison.Ordinal);
     }
+    [Fact]
+    public void Lint_NullSecondArgument_IsTheOptionsOverload()
+    {
+        var tools = ToolSurface.Parse("""{"formatVersion":1,"tools":[{"name":"search"}]}""");
+
+        // Lint(surface, null) must bind to LintOptions, as it did before the prompts overload existed.
+        var report = ToolLinter.Lint(tools, null);
+
+        Assert.Contains(report.Findings, f => f.RuleId == "MCPP001" && f.Kind == LintTargetKind.Tool);
+        Assert.DoesNotContain(report.Findings, f => f.Kind == LintTargetKind.Prompt);
+    }
+
+    [Fact]
+    public void Baseline_ToolMcpp001WithoutKind_DoesNotHidePromptMcpp017()
+    {
+        var tools = ToolSurface.Parse("""{"formatVersion":1,"tools":[{"name":"search"}]}""");
+        var baseline = LintBaseline.Parse("""{"formatVersion":1,"findings":[{"rule":"MCPP001","tool":"search"}]}""");
+        var options = new LintOptions { Baseline = baseline };
+
+        var report = ToolLinter.Lint(tools, [P("search", null)], options);
+
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "MCPP001");
+        Assert.Contains(report.Findings, f => f.RuleId == "MCPP017" && f.Kind == LintTargetKind.Prompt);
+    }
+
 }

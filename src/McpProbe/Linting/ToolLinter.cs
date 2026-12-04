@@ -48,14 +48,20 @@ public static partial class ToolLinter
     /// <param name="options">Rule options. Defaults to <see cref="LintOptions"/> defaults.</param>
     /// <returns>The findings.</returns>
     public static LintReport Lint(ToolSurface surface, LintOptions? options = null) =>
-        Lint(surface, prompts: null, options);
+        LintCore(surface, prompts: null, options);
 
-    /// <summary>Lints a captured tool surface and, when provided, the prompts from <c>prompts/list</c>.</summary>
+    /// <summary>Lints a captured tool surface and the prompts from <c>prompts/list</c>.</summary>
     /// <param name="surface">The tool surface.</param>
-    /// <param name="prompts">Prompts to lint. Null means the server's prompts were not listed.</param>
+    /// <param name="prompts">The prompts the server listed. Pass an empty list when it listed none. If prompts were not listed, call <see cref="Lint(ToolSurface, LintOptions?)"/> instead.</param>
     /// <param name="options">Rule options. Defaults to <see cref="LintOptions"/> defaults.</param>
     /// <returns>The findings.</returns>
-    public static LintReport Lint(ToolSurface surface, IEnumerable<Prompt>? prompts, LintOptions? options = null)
+    public static LintReport Lint(ToolSurface surface, IEnumerable<Prompt> prompts, LintOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(prompts);
+        return LintCore(surface, prompts, options);
+    }
+
+    private static LintReport LintCore(ToolSurface surface, IEnumerable<Prompt>? prompts, LintOptions? options)
     {
         ArgumentNullException.ThrowIfNull(surface);
         options ??= new LintOptions();

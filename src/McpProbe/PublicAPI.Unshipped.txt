@@ -307,7 +307,7 @@ static McpProbe.Linting.LintRules.All.get -> System.Collections.Generic.IReadOnl
 static McpProbe.Linting.LintSuppression.operator !=(McpProbe.Linting.LintSuppression? left, McpProbe.Linting.LintSuppression? right) -> bool
 static McpProbe.Linting.LintSuppression.operator ==(McpProbe.Linting.LintSuppression? left, McpProbe.Linting.LintSuppression? right) -> bool
 static McpProbe.Linting.ToolLinter.Lint(McpProbe.Snapshots.ToolSurface! surface, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!
-static McpProbe.Linting.ToolLinter.Lint(McpProbe.Snapshots.ToolSurface! surface, System.Collections.Generic.IEnumerable<ModelContextProtocol.Protocol.Prompt!>? prompts, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!
+static McpProbe.Linting.ToolLinter.Lint(McpProbe.Snapshots.ToolSurface! surface, System.Collections.Generic.IEnumerable<ModelContextProtocol.Protocol.Prompt!>! prompts, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!
 static McpProbe.Linting.ToolLinter.Lint(System.Collections.Generic.IEnumerable<ModelContextProtocol.Client.McpClientTool!>! tools, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!
 static McpProbe.Linting.ToolLinter.Lint(System.Collections.Generic.IEnumerable<ModelContextProtocol.Protocol.Tool!>! tools, McpProbe.Linting.LintOptions? options = null) -> McpProbe.Linting.LintReport!
 static McpProbe.McpAssert.That(ModelContextProtocol.Client.McpClientTool! tool) -> McpProbe.Assertions.ToolAssertions!
