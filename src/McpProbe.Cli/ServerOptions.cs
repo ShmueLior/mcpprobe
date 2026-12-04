@@ -105,6 +105,9 @@ internal sealed class ServerOptions
         });
     }
 
+    /// <summary>The <c>--from-file</c> snapshot path as typed, or null when the surface comes from a server.</summary>
+    internal string? FromFilePath(ParseResult parse) => _file is null ? null : parse.GetValue(_file);
+
     public async Task<ToolSurface> CaptureAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken)
     {
         if (_file is not null && parse.GetValue(_file) is { } file)

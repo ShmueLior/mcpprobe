@@ -106,8 +106,10 @@ McpProbe.Linting.LintReport.Findings.get -> System.Collections.Generic.IReadOnly
 McpProbe.Linting.LintReport.StaleBaselineEntries.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintBaselineEntry!>!
 McpProbe.Linting.LintReport.SuppressedFindings.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintFinding!>!
 McpProbe.Linting.LintReport.ThrowIfFailed() -> void
+McpProbe.Linting.LintReport.ToJson() -> string!
 McpProbe.Linting.LintReport.ToHtml() -> string!
 McpProbe.Linting.LintReport.ToReport() -> string!
+McpProbe.Linting.LintReport.ToSarif(string? artifactUri = null) -> string!
 McpProbe.Linting.LintReport.UnusedSuppressions.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintSuppression!>!
 McpProbe.Linting.LintRule
 McpProbe.Linting.LintRule.<Clone>$() -> McpProbe.Linting.LintRule!
@@ -252,7 +254,9 @@ McpProbe.Snapshots.ToolSurfaceDiff.HasBreakingChanges.get -> bool
 McpProbe.Snapshots.ToolSurfaceDiff.HasChanges.get -> bool
 McpProbe.Snapshots.ToolSurfaceDiff.NonBreakingChanges.get -> System.Collections.Generic.IEnumerable<McpProbe.Snapshots.ToolSurfaceChange!>!
 McpProbe.Snapshots.ToolSurfaceDiff.ToHtml() -> string!
+McpProbe.Snapshots.ToolSurfaceDiff.ToJson(bool failOnNonBreakingChanges = false) -> string!
 McpProbe.Snapshots.ToolSurfaceDiff.ToReport() -> string!
+McpProbe.Snapshots.ToolSurfaceDiff.ToSarif(string? artifactUri = null) -> string!
 const McpProbe.Linting.LintBaseline.CurrentFormatVersion = 1 -> int
 const McpProbe.Snapshots.SnapshotOptions.UpdateEnvironmentVariable = "MCPPROBE_UPDATE_SNAPSHOTS" -> string!
 const McpProbe.Snapshots.ToolSnapshot.DefaultFileName = "mcp-tools.json" -> string!

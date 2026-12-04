@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "McpProbe",
+          "version": "<version>",
+          "semanticVersion": "<version>",
+          "informationUri": "https://github.com/ShmueLior/mcpprobe",
+          "rules": [
+            {
+              "id": "MCPP001",
+              "name": "MCPP001",
+              "shortDescription": {
+                "text": "Tool has no description"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP002",
+              "name": "MCPP002",
+              "shortDescription": {
+                "text": "Tool description is too short"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP003",
+              "name": "MCPP003",
+              "shortDescription": {
+                "text": "Parameter has no description"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP004",
+              "name": "MCPP004",
+              "shortDescription": {
+                "text": "Tool name doesn't follow MCP naming guidance"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP005",
+              "name": "MCPP005",
+              "shortDescription": {
+                "text": "Tool names mix naming styles"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP006",
+              "name": "MCPP006",
+              "shortDescription": {
+                "text": "Parameter names mix naming styles"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP007",
+              "name": "MCPP007",
+              "shortDescription": {
+                "text": "Parameter name is vague"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP009",
+              "name": "MCPP009",
+              "shortDescription": {
+                "text": "Bare boolean used where a schema object is expected"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP010",
+              "name": "MCPP010",
+              "shortDescription": {
+                "text": "Schema type is a union array"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP011",
+              "name": "MCPP011",
+              "shortDescription": {
+                "text": "Schema has no constraining keyword"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP012",
+              "name": "MCPP012",
+              "shortDescription": {
+                "text": "Schema $ref points outside this document"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP013",
+              "name": "MCPP013",
+              "shortDescription": {
+                "text": "Destructive hint contradicts other hints or the tool name"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP014",
+              "name": "MCPP014",
+              "shortDescription": {
+                "text": "Structured results described but no outputSchema"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP015",
+              "name": "MCPP015",
+              "shortDescription": {
+                "text": "Tool description only restates the name"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "MCPP016",
+              "name": "MCPP016",
+              "shortDescription": {
+                "text": "Enum is empty or has no type"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "MCPP001",
+          "level": "error",
+          "message": {
+            "text": "Tool has no description. Models pick tools by their description; say what it does and when to use it."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "snapshots/mcp-tools.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "no_description"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "ae20849e3beccff5:1"
+          }
+        },
+        {
+          "ruleId": "MCPP003",
+          "level": "warning",
+          "message": {
+            "text": "Parameter 'city' has no description. Say what it is and what format it expects."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "snapshots/mcp-tools.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "search/city"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "2e598172023df269:1"
+          }
+        }
+      ]
+    }
+  ]
+}

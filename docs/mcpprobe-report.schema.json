@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ShmueLior/mcpprobe/main/docs/mcpprobe-report.schema.json",
+  "title": "McpProbe JSON report",
+  "description": "Output of 'mcpprobe lint --format json' and 'mcpprobe diff --format json', and of LintReport.ToJson() and ToolSurfaceDiff.ToJson(). Fields may be added in later versions; formatVersion changes only on a breaking change to this shape.",
+  "oneOf": [
+    { "$ref": "#/$defs/lint" },
+    { "$ref": "#/$defs/diff" }
+  ],
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "McpProbe" },
+        "version": { "description": "The McpProbe package version, without build metadata.", "type": "string" }
+      }
+    },
+    "result": {
+      "description": "Whether the command exited 1 (fail) or 0 (pass).",
+      "enum": ["pass", "fail"]
+    },
+    "lint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatVersion", "kind", "tool", "result", "summary", "findings"],
+      "properties": {
+        "formatVersion": { "const": 1 },
+        "kind": { "const": "lint" },
+        "tool": { "$ref": "#/$defs/tool" },
+        "result": { "$ref": "#/$defs/result" },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["findings", "error", "warning", "info", "hiddenIgnored", "hiddenBaselined", "unusedIgnore", "staleBaseline", "failOn"],
+          "properties": {
+            "findings": { "type": "integer", "minimum": 0 },
+            "error": { "type": "integer", "minimum": 0 },
+            "warning": { "type": "integer", "minimum": 0 },
+            "info": { "type": "integer", "minimum": 0 },
+            "hiddenIgnored": { "description": "Findings hidden by ignore entries.", "type": "integer", "minimum": 0 },
+            "hiddenBaselined": { "description": "Findings hidden by the lint baseline.", "type": "integer", "minimum": 0 },
+            "unusedIgnore": { "description": "Ignore entries that matched nothing.", "type": "integer", "minimum": 0 },
+            "staleBaseline": { "description": "Lint baseline entries that no longer match.", "type": "integer", "minimum": 0 },
+            "failOn": { "$ref": "#/$defs/lintSeverity" }
+          }
+        },
+        "findings": {
+          "description": "The visible findings, most severe first. Hidden findings are only counted in the summary.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/finding" }
+        }
+      }
+    },
+    "lintSeverity": { "enum": ["none", "info", "warning", "error"] },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ruleId", "severity", "tool", "message", "failsTheRun"],
+      "properties": {
+        "ruleId": { "type": "string", "pattern": "^MCPP[0-9]{3}$" },
+        "severity": { "enum": ["info", "warning", "error"] },
+        "tool": { "type": "string" },
+        "path": { "description": "The parameter or schema path. Omitted for tool-level findings.", "type": "string" },
+        "message": { "type": "string" },
+        "failsTheRun": { "type": "boolean" }
+      }
+    },
+    "diff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["formatVersion", "kind", "tool", "result", "summary", "changes"],
+      "properties": {
+        "formatVersion": { "const": 1 },
+        "kind": { "const": "diff" },
+        "tool": { "$ref": "#/$defs/tool" },
+        "result": { "$ref": "#/$defs/result" },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["changes", "breaking", "nonBreaking"],
+          "properties": {
+            "changes": { "type": "integer", "minimum": 0 },
+            "breaking": { "type": "integer", "minimum": 0 },
+            "nonBreaking": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "changes": {
+          "description": "Every change, breaking first.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/change" }
+        }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tool", "kind", "severity", "message"],
+      "properties": {
+        "tool": { "type": "string" },
+        "path": { "description": "Where in the tool, for example input.city. Omitted for tool-level changes.", "type": "string" },
+        "kind": {
+          "enum": [
+            "tool-added", "tool-removed", "title-changed", "description-changed", "annotations-changed",
+            "property-added", "property-removed", "became-required", "became-optional", "type-changed",
+            "enum-changed", "output-schema-added", "output-schema-removed", "keyword-changed", "constraint-changed"
+          ]
+        },
+        "severity": { "enum": ["breaking", "nonBreaking"] },
+        "message": { "type": "string" },
+        "before": { "description": "The previous title or description. Only for title-changed and description-changed; omitted when there was none.", "type": "string" },
+        "after": { "description": "The current title or description. Only for title-changed and description-changed; omitted when there is none.", "type": "string" }
+      }
+    }
+  }
+}

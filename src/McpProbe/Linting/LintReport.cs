@@ -59,9 +59,9 @@ public sealed class LintReport
     /// Findings from the schema-portability rules (MCPP009-MCPP012) fail only when their effective severity is
     /// <see cref="LintSeverity.Error"/>; <see cref="FailOn"/> does not change that floor.
     /// </summary>
-    public bool Failed => Findings.Any(Fails);
+    public bool Failed => Findings.Any(FindingFails);
 
-    private bool Fails(LintFinding finding)
+    internal bool FindingFails(LintFinding finding)
     {
         if (LintRules.IsPortabilityRule(finding.RuleId))
         {
@@ -139,7 +139,7 @@ public sealed class LintReport
             Printable.Text(f.ToolName, 100),
             f.ParameterName is null ? string.Empty : Printable.Text(f.ParameterName, 100),
             Printable.Text(f.Message, 500),
-            Fails(f) ? "yes" : "no",
+            FindingFails(f) ? "yes" : "no",
         }));
         return HtmlReport.Page(
             "McpProbe lint report",
@@ -149,6 +149,23 @@ public sealed class LintReport
             ["Severity", "Rule", "Tool", "Path", "Message", "Fails the run"],
             rows);
     }
+
+    /// <summary>
+    /// Formats the report as a JSON document (McpProbe report format 1): a summary with counts, including hidden
+    /// findings, and the visible findings. Indented, LF line endings, ending with a newline.
+    /// </summary>
+    /// <returns>The JSON text.</returns>
+    public string ToJson() => ToJson(Failed);
+
+    internal string ToJson(bool failed) => MachineReadableOutput.LintJson(this, failed);
+
+    /// <summary>
+    /// Formats the visible findings as a SARIF 2.1.0 log for tools such as GitHub code scanning. Each result points at
+    /// <paramref name="artifactUri"/> (default <c>mcp-tools.json</c>) and has a stable fingerprint of rule, tool and path.
+    /// </summary>
+    /// <param name="artifactUri">The file the results point at, as a path relative to the repository root. Rooted paths keep only the file name.</param>
+    /// <returns>The SARIF JSON text, ending with a newline.</returns>
+    public string ToSarif(string? artifactUri = null) => MachineReadableOutput.LintSarif(this, artifactUri);
 
     /// <summary>Throws when <see cref="Failed"/> is <see langword="true"/>.</summary>
     /// <exception cref="McpProbeAssertionException">A finding failed the run (see <see cref="Failed"/>).</exception>

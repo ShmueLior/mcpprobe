@@ -83,6 +83,24 @@ public sealed class ToolSurfaceDiff
             rows);
     }
 
+    /// <summary>
+    /// Formats the changes as a JSON document (McpProbe report format 1): a summary with counts and every change,
+    /// with <c>before</c> and <c>after</c> for title and description changes. Indented, LF line endings, ending with a newline.
+    /// </summary>
+    /// <param name="failOnNonBreakingChanges">Whether non-breaking changes count as a failure, as with the CLI <c>--fail-on-non-breaking</c>. Sets <c>result</c>.</param>
+    /// <returns>The JSON text.</returns>
+    public string ToJson(bool failOnNonBreakingChanges = false) =>
+        MachineReadableOutput.DiffJson(this, HasBreakingChanges || (HasChanges && failOnNonBreakingChanges));
+
+    /// <summary>
+    /// Formats the changes as a SARIF 2.1.0 log for tools such as GitHub code scanning. Breaking changes are
+    /// <c>error</c>, non-breaking changes are <c>note</c>. Each result points at <paramref name="artifactUri"/>
+    /// (default <c>mcp-tools.json</c>) and has a stable fingerprint of change kind, tool and path.
+    /// </summary>
+    /// <param name="artifactUri">The file the results point at, as a path relative to the repository root. Rooted paths keep only the file name.</param>
+    /// <returns>The SARIF JSON text, ending with a newline.</returns>
+    public string ToSarif(string? artifactUri = null) => MachineReadableOutput.DiffSarif(this, artifactUri);
+
     private static string Summary(int breaking, int nonBreaking) => string.Create(CultureInfo.InvariantCulture,
         $"Tool surface changed: {breaking} breaking, {nonBreaking} non-breaking.");
 

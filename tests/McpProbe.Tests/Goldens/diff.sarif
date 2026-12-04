@@ -1,0 +1,364 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "McpProbe",
+          "version": "<version>",
+          "semanticVersion": "<version>",
+          "informationUri": "https://github.com/ShmueLior/mcpprobe",
+          "rules": [
+            {
+              "id": "tool-added",
+              "name": "tool-added",
+              "shortDescription": {
+                "text": "Tool was added"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "tool-removed",
+              "name": "tool-removed",
+              "shortDescription": {
+                "text": "Tool was removed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "title-changed",
+              "name": "title-changed",
+              "shortDescription": {
+                "text": "Tool title changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "description-changed",
+              "name": "description-changed",
+              "shortDescription": {
+                "text": "Tool or property description changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "annotations-changed",
+              "name": "annotations-changed",
+              "shortDescription": {
+                "text": "Tool behavior hints changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "property-added",
+              "name": "property-added",
+              "shortDescription": {
+                "text": "Parameter or output property was added"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "property-removed",
+              "name": "property-removed",
+              "shortDescription": {
+                "text": "Parameter or output property was removed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "became-required",
+              "name": "became-required",
+              "shortDescription": {
+                "text": "Parameter or output property became required"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "became-optional",
+              "name": "became-optional",
+              "shortDescription": {
+                "text": "Parameter or output property became optional"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "type-changed",
+              "name": "type-changed",
+              "shortDescription": {
+                "text": "Schema type changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "enum-changed",
+              "name": "enum-changed",
+              "shortDescription": {
+                "text": "Allowed values (enum) changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "output-schema-added",
+              "name": "output-schema-added",
+              "shortDescription": {
+                "text": "Output schema was added"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "output-schema-removed",
+              "name": "output-schema-removed",
+              "shortDescription": {
+                "text": "Output schema was removed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "keyword-changed",
+              "name": "keyword-changed",
+              "shortDescription": {
+                "text": "Unclassified JSON Schema keyword changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "constraint-changed",
+              "name": "constraint-changed",
+              "shortDescription": {
+                "text": "Schema constraint changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "tool-removed",
+          "level": "error",
+          "message": {
+            "text": "Tool was removed."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp-tools.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "get_alerts"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "19683b3760cd54b3:1"
+          }
+        },
+        {
+          "ruleId": "description-changed",
+          "level": "note",
+          "message": {
+            "text": "Description changed from 'Get the weather forecast for a city.' to 'Get a 7-day weather forecast for a city.'."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp-tools.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "get_forecast"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "f45479cad924588d:1"
+          },
+          "properties": {
+            "before": "Get the weather forecast for a city.",
+            "after": "Get a 7-day weather forecast for a city."
+          }
+        },
+        {
+          "ruleId": "description-changed",
+          "level": "note",
+          "message": {
+            "text": "Description of parameter 'city' changed from 'City.' to 'City name.'."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp-tools.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "get_forecast/input.city"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "4eb98f978f8570c1:1"
+          },
+          "properties": {
+            "before": "City.",
+            "after": "City name."
+          }
+        },
+        {
+          "ruleId": "property-added",
+          "level": "note",
+          "message": {
+            "text": "Parameter 'days' was added (optional)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "mcp-tools.json"
+                }
+              },
+              "logicalLocations": [
+                {
+                  "fullyQualifiedName": "get_forecast/input.days"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "e1fa1008b03363e2:1"
+          }
+        }
+      ]
+    }
+  ]
+}

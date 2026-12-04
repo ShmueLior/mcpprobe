@@ -9,6 +9,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="JsonSchema.Net" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
 
@@ -20,6 +21,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Schemas\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

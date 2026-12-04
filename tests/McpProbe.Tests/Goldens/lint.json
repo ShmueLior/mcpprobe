@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "kind": "lint",
+  "tool": {
+    "name": "McpProbe",
+    "version": "<version>"
+  },
+  "result": "fail",
+  "summary": {
+    "findings": 2,
+    "error": 1,
+    "warning": 1,
+    "info": 0,
+    "hiddenIgnored": 1,
+    "hiddenBaselined": 0,
+    "unusedIgnore": 0,
+    "staleBaseline": 0,
+    "failOn": "warning"
+  },
+  "findings": [
+    {
+      "ruleId": "MCPP001",
+      "severity": "error",
+      "tool": "no_description",
+      "message": "Tool has no description. Models pick tools by their description; say what it does and when to use it.",
+      "failsTheRun": true
+    },
+    {
+      "ruleId": "MCPP003",
+      "severity": "warning",
+      "tool": "search",
+      "path": "city",
+      "message": "Parameter 'city' has no description. Say what it is and what format it expects.",
+      "failsTheRun": true
+    }
+  ]
+}
