@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The README now includes a GitHub Marketplace badge that links to the Action listing.
+
 ## [0.6.1-preview] - 2026-12-04
 
 ### Changed

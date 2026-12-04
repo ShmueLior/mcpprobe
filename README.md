@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/ShmueLior/mcpprobe/actions/workflows/ci.yml/badge.svg)](https://github.com/ShmueLior/mcpprobe/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/McpProbe.svg)](https://www.nuget.org/packages/McpProbe)
+[![Marketplace](https://img.shields.io/badge/Marketplace-McpProbe-blue)](https://github.com/marketplace/actions/mcpprobe-tool-surface-check)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk).
