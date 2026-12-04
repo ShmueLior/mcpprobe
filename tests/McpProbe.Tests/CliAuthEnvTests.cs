@@ -82,10 +82,11 @@ public sealed class CliAuthEnvTests : IDisposable
         await using var server = await AuthServer.StartAsync();
         var variable = SetVariable("SECRETTOKEN_KEY_3");
 
-        var (exit, _, error) = await RunAsync("lint", "--http", server.Url, "--header-env", $"X-Api-Key: {variable}", "--timeout", "20");
+        var (exit, output, error) = await RunAsync("lint", "--http", server.Url, "--header-env", $"X-Api-Key: {variable}", "--timeout", "20");
 
         Assert.True(exit == 0, error);
         Assert.Contains("SECRETTOKEN_KEY_3", server.SeenApiKeys);
+        Assert.DoesNotContain("SECRETTOKEN_KEY_3", output, StringComparison.Ordinal);
         Assert.DoesNotContain("SECRETTOKEN_KEY_3", error, StringComparison.Ordinal);
     }
 
@@ -93,11 +94,14 @@ public sealed class CliAuthEnvTests : IDisposable
     public async Task BearerEnv_MissingVariable_IsAUsageErrorThatNamesTheVariable()
     {
         var variable = UnusedVariable();
+        SetVariable("SECRETTOKEN_OTHER_VAR_6");
 
         var (exit, output, error) = await RunAsync("lint", "--http", "http://127.0.0.1:1/mcp", "--bearer-env", variable);
 
         Assert.Equal(ExitCodes.Error, exit);
         Assert.Contains($"Environment variable '{variable}' for --bearer-env is not set or is empty.", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRETTOKEN_OTHER_VAR_6", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRETTOKEN_OTHER_VAR_6", output, StringComparison.Ordinal);
         Assert.Equal("", output);
     }
 
@@ -106,9 +110,11 @@ public sealed class CliAuthEnvTests : IDisposable
     {
         var variable = SetVariable("   ");
 
-        var (_, _, error) = await RunAsync("lint", "--http", "http://127.0.0.1:1/mcp", "--header-env", $"X-Api-Key: {variable}");
+        var (exit, output, error) = await RunAsync("lint", "--http", "http://127.0.0.1:1/mcp", "--header-env", $"X-Api-Key: {variable}");
 
+        Assert.Equal(ExitCodes.Error, exit);
         Assert.Contains($"Environment variable '{variable}' for --header-env is not set or is empty.", error, StringComparison.Ordinal);
+        Assert.Equal("", output);
     }
 
     [Theory]
@@ -161,6 +167,22 @@ public sealed class CliAuthEnvTests : IDisposable
         Assert.True(exit == 0, error);
         Assert.Contains("Bearer SECRETTOKEN_WINS_4", server.SeenAuthorization);
         Assert.DoesNotContain("typed-loses", string.Join("|", server.SeenAuthorization), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HeaderEnv_OverridesATypedHeaderWithTheSameName()
+    {
+        await using var server = await AuthServer.StartAsync();
+        var variable = SetVariable("SECRETTOKEN_HEADERENV_WINS_9");
+
+        var (exit, output, error) = await RunAsync(
+            "lint", "--http", server.Url, "--header", "X-Api-Key: typed-loses", "--header-env", $"X-Api-Key: {variable}", "--timeout", "20");
+
+        Assert.True(exit == 0, error);
+        Assert.Contains("SECRETTOKEN_HEADERENV_WINS_9", server.SeenApiKeys);
+        Assert.DoesNotContain("typed-loses", string.Join("|", server.SeenApiKeys), StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRETTOKEN_HEADERENV_WINS_9", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRETTOKEN_HEADERENV_WINS_9", error, StringComparison.Ordinal);
     }
 
     [Fact]
