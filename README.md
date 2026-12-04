@@ -212,9 +212,11 @@ dotnet tool install --global McpProbe.Cli --version 0.5.0-preview
 
 mcpprobe snapshot --stdio "dotnet run --project src/MyServer" --out mcp-tools.json
 mcpprobe diff     --stdio "dotnet run --project src/MyServer" --baseline mcp-tools.json
-mcpprobe lint     --http https://localhost:5001/mcp --header "Authorization: Bearer $TOKEN"
-mcpprobe lint     --http http://localhost:5000/sse --transport sse --header "Authorization: Bearer $TOKEN"
+mcpprobe lint     --http https://localhost:5001/mcp --bearer-env MCP_TOKEN
+mcpprobe lint     --http http://localhost:5000/sse --transport sse --bearer-env MCP_TOKEN
 ```
+
+For authenticated HTTP servers, `--bearer-env <VAR>` sends `Authorization: Bearer <value>` with the value read from the environment variable `VAR`, and `--header-env 'Name: VAR'` does the same for any header. Unlike `--header "Authorization: Bearer $TOKEN"`, the token is not on the command line, so it doesn't end up in shell history or in a log that prints the command. If the same header comes from more than one of these, the order is `--header`, then `--header-env`, then `--bearer-env`, and the last one wins. A missing or empty variable is a usage error (exit `2`) that names the variable, never its value. The variable name is matched the way the operating system does (case-insensitive on Windows).
 
 The `mcpprobe` tool is packed for net8.0 and net10.0 (`RollForward=Major`), so a .NET 8 or .NET 10 runtime must be installed. An SDK is also needed if the `--stdio` command is `dotnet run`. If the apphost errors with "You must install .NET to run this application" even though `dotnet` works, set `DOTNET_ROOT` to that install's root (the directory that contains `dotnet` and the `shared` folder).
 
@@ -282,7 +284,17 @@ jobs:
 
 Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are on by default. The Action fails the step on a breaking change or a lint finding at or above `--fail-on` (default `warning`, or `failOn` from [`mcpprobe.json`](#config-file-and-ignore-rules) when `fail-on` is empty).
 
-`header` and `env` often carry tokens. Do not log these values.
+`header` and `env` often carry tokens. Do not log these values. To authenticate an HTTP server, pass the **name** of an environment variable in `bearer-env` or `header-env`, and set that variable from a secret. The token never appears in the Action's inputs or in the `mcpprobe` command line:
+
+```yaml
+      - name: Check MCP tool surface
+        uses: ShmueLior/mcpprobe@v0.5.0-preview
+        with:
+          http: https://example.test/mcp
+          bearer-env: MCP_TOKEN
+        env:
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+```
 
 #### Inputs
 
@@ -293,6 +305,8 @@ Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are 
 | `from-file` | empty | Read the current tool surface from a snapshot file instead of a server. |
 | `baseline` | `mcp-tools.json` | The committed snapshot to compare against (diff only). |
 | `header` | empty | HTTP headers as 'Name: value', one per line. Only used with http. Do not log these values; they often carry tokens. |
+| `bearer-env` | empty | Name of an environment variable that holds a bearer token for the http server. Sends 'Authorization: Bearer <value>'. The input is the variable name, not the token, so the token never appears in the command line. Requires a CLI that has --bearer-env. |
+| `header-env` | empty | HTTP headers whose values are read from environment variables, as 'Name: VAR', one per line. Only used with http. Requires a CLI that has --header-env. |
 | `env` | empty | Environment variables for the stdio server as NAME=value, one per line. |
 | `cwd` | empty | Working directory for the stdio server. |
 | `timeout` | `60` | Seconds to wait for the server to start and list its tools. |
@@ -322,6 +336,8 @@ None of the inputs is marked required in `action.yml`. The wrapper still needs e
 | `lint-exit` | Exit code of mcpprobe lint. Empty if lint was skipped. |
 | `lint-report` | Path to lint.html if that file was written. Empty otherwise. |
 | `diff-report` | Path to diff.html if that file was written. Empty otherwise. |
+
+`bearer-env` and `header-env` need a CLI that has `--bearer-env` / `--header-env`. If you set them and the installed tool lacks the flags, the Action fails fast with a message instead of a generic "unrecognized option".
 
 `strict`, `transport`, and `report` are off by default, so an unchanged workflow runs the same commands as before. `strict` is lint-only. `transport` is only used with `http`. `report` is a directory, not a file: the Action writes `lint.html` and/or `diff.html` there (both checks run by default, so a single file path would overwrite one report with the other). The job summary stays the plain-text report. Upload is left to your workflow.
 
@@ -372,7 +388,7 @@ steps:
       baseline: mcp-tools.json
 ```
 
-The template needs bash (Git Bash on Windows). It also accepts `strict`, `transport`, `report` (a directory, as in the Action), `config` and `lintBaseline`. Do not add those parameters to a pipeline that pins `refs/tags/v0.3.0-preview`; that tag's template does not have them. `config` and `lintBaseline` need `refs/tags/v0.5.0-preview` or later. Upload is a separate step; the template does not publish an artifact:
+The template needs bash (Git Bash on Windows). It also accepts `strict`, `transport`, `report` (a directory, as in the Action), `config`, `lintBaseline`, `bearerEnv` and `headerEnv`. Do not add those parameters to a pipeline that pins `refs/tags/v0.3.0-preview`; that tag's template does not have them. `config` and `lintBaseline` need `refs/tags/v0.5.0-preview` or later. `bearerEnv` and `headerEnv` need a CLI that has `--bearer-env` / `--header-env`. Upload is a separate step; the template does not publish an artifact:
 
 ```yaml
   - task: PublishPipelineArtifact@1

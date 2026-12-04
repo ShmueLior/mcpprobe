@@ -29,6 +29,17 @@ internal sealed class ServerOptions
         AllowMultipleArgumentsPerToken = false,
     };
 
+    private readonly Option<string[]> _headerEnv = new("--header-env")
+    {
+        Description = "HTTP header whose value is read from an environment variable, as 'Name: VAR'. Repeatable. Only with --http. The value is never printed.",
+        AllowMultipleArgumentsPerToken = false,
+    };
+
+    private readonly Option<string> _bearerEnv = new("--bearer-env")
+    {
+        Description = "Name of an environment variable that holds a bearer token. Sends 'Authorization: Bearer <value>'. Only with --http. The value is never printed.",
+    };
+
     private readonly Option<string[]> _env = new("--env")
     {
         Description = "Environment variable for the stdio server as NAME=value. Repeatable. Only with --stdio.",
@@ -65,6 +76,8 @@ internal sealed class ServerOptions
         command.Options.Add(_http);
         command.Options.Add(_transport);
         command.Options.Add(_headers);
+        command.Options.Add(_headerEnv);
+        command.Options.Add(_bearerEnv);
         command.Options.Add(_env);
         command.Options.Add(_cwd);
         command.Options.Add(_timeout);
@@ -102,6 +115,13 @@ internal sealed class ServerOptions
                     result.AddError("--transport must be auto, streamable-http, or sse.");
                 }
             }
+
+            var hasHeaderEnv = result.GetResult(_headerEnv) is { Implicit: false };
+            var hasBearerEnv = result.GetResult(_bearerEnv) is { Implicit: false };
+            if ((hasHeaderEnv || hasBearerEnv) && result.GetResult(_http) is null)
+            {
+                result.AddError("--header-env and --bearer-env can only be used with --http.");
+            }
         });
     }
 
@@ -127,7 +147,7 @@ internal sealed class ServerOptions
         var target = new ServerTarget(
             parse.GetValue(_stdio),
             parse.GetValue(_http) is { } url ? ParseHttpUrl(url) : null,
-            ParsePairs(parse.GetValue(_headers), ':', "--header", "Name: value"),
+            BuildHttpHeaders(parse),
             ParsePairs(parse.GetValue(_env), '=', "--env", "NAME=value").ToDictionary(p => p.Key, p => (string?)p.Value, StringComparer.Ordinal),
             parse.GetValue(_cwd),
             ParseTransportMode(parse.GetValue(_transport)) ?? HttpTransportMode.AutoDetect,
@@ -187,6 +207,75 @@ internal sealed class ServerOptions
         "sse" => HttpTransportMode.Sse,
         _ => null,
     };
+
+    /// <summary>
+    /// Builds the HTTP headers from <c>--header</c>, then <c>--header-env</c>, then <c>--bearer-env</c>. Later sources win
+    /// for the same header name (compared case-insensitively). Environment-backed values are read here and never printed.
+    /// </summary>
+    private Dictionary<string, string> BuildHttpHeaders(ParseResult parse)
+    {
+        var headers = ParsePairs(parse.GetValue(_headers), ':', "--header", "Name: value");
+        var headerEnv = parse.GetValue(_headerEnv) ?? [];
+        var bearerEnv = parse.GetValue(_bearerEnv);
+
+        if ((headerEnv.Length > 0 || bearerEnv is not null) && parse.GetResult(_http) is null)
+        {
+            throw new ArgumentException("--header-env and --bearer-env can only be used with --http.");
+        }
+
+        foreach (var pair in headerEnv)
+        {
+            var index = pair.IndexOf(':', StringComparison.Ordinal);
+            if (index <= 0)
+            {
+                throw new ArgumentException($"Invalid --header-env '{pair}'. Use 'Name: VAR', where VAR is the name of an environment variable.");
+            }
+
+            var name = pair[..index].Trim();
+            var variable = pair[(index + 1)..].Trim();
+            if (name.Length == 0)
+            {
+                throw new ArgumentException($"Invalid --header-env '{pair}'. Use 'Name: VAR', where VAR is the name of an environment variable.");
+            }
+
+            SetHeader(headers, name, ReadVariable(variable, "--header-env"));
+        }
+
+        if (bearerEnv is not null)
+        {
+            var token = ReadVariable(bearerEnv.Trim(), "--bearer-env");
+            var value = token.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? token : "Bearer " + token;
+            SetHeader(headers, "Authorization", value);
+        }
+
+        return headers;
+    }
+
+    private static string ReadVariable(string variable, string option)
+    {
+        if (variable.Length == 0 || variable.Any(c => char.IsWhiteSpace(c) || c is '=' or ':'))
+        {
+            throw new ArgumentException($"Invalid environment variable name '{variable}' for {option}.");
+        }
+
+        var value = Environment.GetEnvironmentVariable(variable);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new ArgumentException($"Environment variable '{variable}' for {option} is not set or is empty.");
+        }
+
+        return value.Trim();
+    }
+
+    private static void SetHeader(Dictionary<string, string> headers, string name, string value)
+    {
+        foreach (var existing in headers.Keys.Where(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            headers.Remove(existing);
+        }
+
+        headers[name] = value;
+    }
 
     private static Dictionary<string, string> ParsePairs(string[]? values, char separator, string option, string format)
     {

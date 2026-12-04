@@ -24,8 +24,8 @@ internal static partial class ConnectError
         {
             var challenge = string.IsNullOrWhiteSpace(wwwAuthenticate) ? "" : $" (WWW-Authenticate: {Printable.Text(wwwAuthenticate)})";
             return sentAuthorization
-                ? $"401 Unauthorized from {url}. The credentials in --header were rejected{challenge}."
-                : $"401 Unauthorized from {url}. The server wants authentication{challenge}. Pass --header 'Authorization: Bearer <token>'.";
+                ? $"401 Unauthorized from {url}. The credentials were rejected{challenge}."
+                : $"401 Unauthorized from {url}. The server wants authentication{challenge}. Pass --header 'Authorization: Bearer <token>', or --bearer-env <VAR> to read the token from an environment variable.";
         }
 
         if (status is HttpStatusCode.BadRequest or HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed)

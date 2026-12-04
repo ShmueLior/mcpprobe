@@ -80,6 +80,6 @@ public sealed class ConnectErrorTests
     [Fact]
     public void Describe_Unauthorized_WithoutAChallengeLeavesThatPartOut() =>
         Assert.Equal(
-            "401 Unauthorized from https://example.test/mcp. The server wants authentication. Pass --header 'Authorization: Bearer <token>'.",
+            "401 Unauthorized from https://example.test/mcp. The server wants authentication. Pass --header 'Authorization: Bearer <token>', or --bearer-env <VAR> to read the token from an environment variable.",
             ConnectError.Describe(Failure(HttpStatusCode.Unauthorized), s_endpoint, HttpTransportMode.AutoDetect, false, " "));
 }
