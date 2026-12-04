@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format is based on
 
 - Title and description changes in a tool-surface diff now include a short before and after (truncated and escaped), in the CLI, the HTML report, and snapshot check messages.
 - Package tags now include `mcp-server`, `dotnet` and `csharp`. The README opening line describes McpProbe as a .NET test kit for C# MCP server testing.
+- The README GitHub Action section now has an inputs and outputs table, a warning not to log `header` or `env`, and pinning guidance (exact tags only; no `@main` or floating major tag until 1.0).
 
 ## [0.5.0-preview] - 2026-11-29
 
