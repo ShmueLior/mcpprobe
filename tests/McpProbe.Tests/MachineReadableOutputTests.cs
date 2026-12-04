@@ -372,4 +372,15 @@ public sealed class MachineReadableOutputTests
         }
     }
 
+    [Fact]
+    public void DiffJson_IconChange_IsIconsChanged()
+    {
+        var cur = Tool("t");
+        cur.Icons = [new ModelContextProtocol.Protocol.Icon { Source = "https://example.com/a.png" }];
+        var json = Diff(Tool("t"), cur).ToJson();
+
+        Assert.Contains("\"kind\": \"icons-changed\"", json, StringComparison.Ordinal);
+        AssertValid(Path.Combine(RepoRoot(), "docs", "mcpprobe-report.schema.json"), json);
+    }
+
 }
