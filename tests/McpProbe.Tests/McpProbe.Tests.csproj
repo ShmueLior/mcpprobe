@@ -25,7 +25,6 @@
 
   <ItemGroup>
     <None Include="Schemas\**" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="Goldens\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

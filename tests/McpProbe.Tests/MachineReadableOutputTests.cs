@@ -34,11 +34,12 @@ public sealed class MachineReadableOutputTests
 
     private static void AssertGolden(string name, string actual)
     {
-        var path = OutputFile("Goldens", name);
+        // Compare with the source golden, not the copy in the output directory, so MCPPROBE_UPDATE_GOLDENS=1 takes
+        // effect in the same run instead of after the next build copies it.
+        var path = Path.Combine(RepoRoot(), "tests", "McpProbe.Tests", "Goldens", name);
         if (Environment.GetEnvironmentVariable("MCPPROBE_UPDATE_GOLDENS") == "1")
         {
-            var source = Path.Combine(RepoRoot(), "tests", "McpProbe.Tests", "Goldens", name);
-            File.WriteAllText(source, Normalize(actual));
+            File.WriteAllText(path, Normalize(actual));
         }
 
         Assert.True(File.Exists(path), $"Missing golden {path}");
@@ -46,12 +47,29 @@ public sealed class MachineReadableOutputTests
     }
 
     // JsonSchema.Net registers each schema by its $id in a global registry and rejects loading the same file twice,
-    // and xUnit runs test classes in parallel, so load each schema once.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, JsonSchema> s_schemas = new(StringComparer.Ordinal);
+    // and xUnit runs tests in parallel. Loading takes a lock, and each schema is built with its own registry, so a
+    // schema loaded by another test class doesn't collide either.
+    private static readonly Dictionary<string, JsonSchema> s_schemas = new(StringComparer.Ordinal);
+    private static readonly object s_schemaLock = new();
+
+    private static JsonSchema LoadSchema(string schemaPath)
+    {
+        lock (s_schemaLock)
+        {
+            if (!s_schemas.TryGetValue(schemaPath, out var schema))
+            {
+                var options = new BuildOptions { SchemaRegistry = new SchemaRegistry() };
+                schema = JsonSchema.FromText(File.ReadAllText(schemaPath), options);
+                s_schemas[schemaPath] = schema;
+            }
+
+            return schema;
+        }
+    }
 
     private static EvaluationResults Validate(string schemaPath, string json)
     {
-        var schema = s_schemas.GetOrAdd(schemaPath, static path => JsonSchema.FromText(File.ReadAllText(path)));
+        var schema = LoadSchema(schemaPath);
         using var doc = JsonDocument.Parse(json);
         return schema.Evaluate(doc.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
     }
@@ -210,6 +228,25 @@ public sealed class MachineReadableOutputTests
         var again = DiffWithChanges().ToSarif("other/place.json");
         var first = Fingerprints(diff.ToSarif());
         Assert.Equal(first, Fingerprints(again));
+    }
+
+    [Fact]
+    public void Sarif_RepeatedIdentity_GetsOccurrenceSuffix_SoFingerprintsAreUnique()
+    {
+        // Enum values removed and added, plus two constraint changes on the same parameter: same kind, tool and path.
+        const string before = """{"type":"object","properties":{"city":{"type":"string","description":"City.","enum":["a","b","c"],"minLength":1}}}""";
+        const string after = """{"type":"object","properties":{"city":{"type":"string","description":"City.","enum":["b","c","d"],"minLength":3,"maxLength":10}}}""";
+        var diff = Diff(Tool("t", before), Tool("t", after));
+
+        var fingerprints = Fingerprints(diff.ToSarif());
+
+        Assert.True(fingerprints.Count >= 4, $"expected at least 4 results, got {fingerprints.Count}");
+        Assert.Equal(fingerprints.Count, fingerprints.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains(fingerprints, f => f.EndsWith(":2", StringComparison.Ordinal));
+        Assert.All(fingerprints, f => Assert.Matches("^[0-9a-f]{16}:[0-9]+$", f));
+
+        // Stable across runs.
+        Assert.Equal(fingerprints, Fingerprints(Diff(Tool("t", before), Tool("t", after)).ToSarif()));
     }
 
     private static List<string> Fingerprints(string sarif)

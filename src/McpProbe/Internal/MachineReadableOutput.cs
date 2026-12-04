@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -122,9 +123,10 @@ internal static class MachineReadableOutput
         }
 
         var results = new JsonArray();
+        var occurrences = new Dictionary<(string, string, string), int>();
         foreach (var finding in report.Findings)
         {
-            results.Add(Result(finding.RuleId, LintLevel(finding.Severity), finding.Message, finding.ToolName, finding.ParameterName, artifactUri));
+            results.Add(Result(finding.RuleId, LintLevel(finding.Severity), finding.Message, finding.ToolName, finding.ParameterName, artifactUri, occurrences));
         }
 
         return Serialize(SarifLog(rules, results));
@@ -140,6 +142,7 @@ internal static class MachineReadableOutput
         }
 
         var results = new JsonArray();
+        var occurrences = new Dictionary<(string, string, string), int>();
         foreach (var change in diff.Changes)
         {
             var result = Result(
@@ -148,7 +151,8 @@ internal static class MachineReadableOutput
                 change.Message,
                 change.ToolName,
                 change.Path,
-                artifactUri);
+                artifactUri,
+                occurrences);
 
             var properties = new JsonObject();
             if (change.Before is not null)
@@ -235,7 +239,7 @@ internal static class MachineReadableOutput
         ["properties"] = new JsonObject { ["tags"] = new JsonArray("mcp", "tools") },
     };
 
-    private static JsonObject Result(string ruleId, string level, string message, string tool, string? path, string? artifactUri) => new()
+    private static JsonObject Result(string ruleId, string level, string message, string tool, string? path, string? artifactUri, Dictionary<(string, string, string), int> occurrences) => new()
     {
         ["ruleId"] = ruleId,
         ["level"] = level,
@@ -256,7 +260,7 @@ internal static class MachineReadableOutput
         },
         ["partialFingerprints"] = new JsonObject
         {
-            ["primaryLocationLineHash"] = Fingerprint(ruleId, tool, path),
+            ["primaryLocationLineHash"] = Fingerprint(ruleId, tool, path, occurrences),
         },
     };
 
@@ -264,11 +268,17 @@ internal static class MachineReadableOutput
     /// A stable fingerprint of the finding's identity (rule, tool, path), not of the file contents or the message,
     /// so GitHub code scanning matches the same alert across runs even when the snapshot is rewritten.
     /// </summary>
-    private static string Fingerprint(string ruleId, string tool, string? path)
+    private static string Fingerprint(string ruleId, string tool, string? path, Dictionary<(string, string, string), int> occurrences)
     {
+        // One diff can report several changes with the same kind, tool and path (allowed values removed and added,
+        // or two constraints on one parameter). GitHub tells identical fingerprints apart with the ":N" suffix, in
+        // order of appearance, so number repeats the same way instead of emitting the same fingerprint twice.
+        var key = (ruleId, tool, path ?? string.Empty);
+        occurrences.TryGetValue(key, out var seen);
+        occurrences[key] = seen + 1;
         var identity = ruleId + "|" + tool + "|" + (path ?? string.Empty);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(identity));
-        return Convert.ToHexString(hash, 0, 8).ToLowerInvariant() + ":1";
+        return Convert.ToHexString(hash, 0, 8).ToLowerInvariant() + ":" + (seen + 1).ToString(CultureInfo.InvariantCulture);
     }
 
     private static string LogicalName(string tool, string? path) =>
