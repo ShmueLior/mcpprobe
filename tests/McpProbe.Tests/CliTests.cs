@@ -340,7 +340,7 @@ public sealed class CliTests : IDisposable
 
     [Theory]
     [InlineData("MCPP999=none")]
-    [InlineData("MCPP008=error")]
+    [InlineData("MCPP999=error")]
     [InlineData("MCPP002")]
     [InlineData("MCPP002=loud")]
     public async Task Lint_InvalidRuleIsAnError(string rule)

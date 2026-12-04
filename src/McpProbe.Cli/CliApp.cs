@@ -257,7 +257,7 @@ internal static class CliApp
         var report = BuildReportOption();
         var format = BuildFormatOption();
         var sarif = BuildSarifOption();
-        var command = new Command("lint", "Lint tool names, descriptions and parameters. Exits 1 on findings at or above --fail-on, or on a portability error when --strict is set.");
+        var command = new Command("lint", "Lint tool names, descriptions and parameters, and prompts when the server has them. Exits 1 on findings at or above --fail-on, or on a portability error when --strict is set.");
         server.AddTo(command);
         command.Options.Add(failOn);
         command.Options.Add(minLength);
@@ -340,8 +340,8 @@ internal static class CliApp
                 options.Severities[parts[0]] = ParseSeverity(parts[1]);
             }
 
-            var surface = await server.CaptureAsync(parse, stderr, ct).ConfigureAwait(false);
-            var lint = ToolLinter.Lint(surface, options);
+            var (surface, prompts) = await server.CaptureForLintAsync(parse, stderr, ct).ConfigureAwait(false);
+            var lint = ToolLinter.Lint(surface, prompts, options);
             var artifact = SarifArtifact.Resolve(server.FromFilePath(parse), workingDirectory);
             var sarifText = outputFormat == "sarif" || sarifPath is not null ? lint.ToSarif(artifact) : string.Empty;
             await WriteOutputAsync(

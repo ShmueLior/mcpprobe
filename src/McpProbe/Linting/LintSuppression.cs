@@ -12,10 +12,14 @@ namespace McpProbe.Linting;
 /// <param name="Reason">Why the finding is accepted. Never evaluated; it documents the entry.</param>
 public sealed record LintSuppression(string? RuleId = null, string? ToolPattern = null, string? ParameterPattern = null, string? Reason = null)
 {
+    /// <summary>Gets the item kind this entry applies to. Null matches any kind.</summary>
+    public LintTargetKind? Kind { get; init; }
+
     internal bool Matches(LintFinding finding) =>
         (RuleId is null || string.Equals(RuleId, finding.RuleId, StringComparison.OrdinalIgnoreCase)) &&
         (ToolPattern is null || GlobMatches(ToolPattern, finding.ToolName)) &&
-        (ParameterPattern is null || (finding.ParameterName is not null && GlobMatches(ParameterPattern, finding.ParameterName)));
+        (ParameterPattern is null || (finding.ParameterName is not null && GlobMatches(ParameterPattern, finding.ParameterName))) &&
+        (Kind is null || Kind == finding.Kind);
 
     /// <summary>Whether the entry could have matched in a run with these options. A rule that did not run can't have findings, so its entries aren't "unused".</summary>
     internal bool CouldMatch(LintOptions options)

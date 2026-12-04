@@ -56,6 +56,30 @@ public static class LintRules
     /// <summary>MCPP016: a schema has an empty <c>enum</c>, or an <c>enum</c> without a <c>type</c>.</summary>
     public static readonly LintRule EnumWithoutValuesOrType = new("MCPP016", "Enum is empty or has no type", LintSeverity.Warning);
 
+    /// <summary>MCPP017: a prompt has no description.</summary>
+    public static readonly LintRule PromptMissingDescription = new("MCPP017", "Prompt has no description", LintSeverity.Warning);
+
+    /// <summary>MCPP018: a prompt description is shorter than <see cref="LintOptions.MinToolDescriptionLength"/>.</summary>
+    public static readonly LintRule PromptDescriptionTooShort = new("MCPP018", "Prompt description is too short", LintSeverity.Warning);
+
+    /// <summary>MCPP019: a prompt argument has no description.</summary>
+    public static readonly LintRule PromptArgumentMissingDescription = new("MCPP019", "Prompt argument has no description", LintSeverity.Warning);
+
+    /// <summary>MCPP020: a prompt name doesn't follow the MCP tool-name guidance (1-128 characters: letters, digits, '_', '-', '.').</summary>
+    public static readonly LintRule InvalidPromptName = new("MCPP020", "Prompt name doesn't follow MCP naming guidance", LintSeverity.Warning);
+
+    /// <summary>MCPP021: prompt names mix naming styles.</summary>
+    public static readonly LintRule InconsistentPromptNaming = new("MCPP021", "Prompt names mix naming styles", LintSeverity.Warning);
+
+    /// <summary>MCPP022: prompt argument names mix naming styles.</summary>
+    public static readonly LintRule InconsistentPromptArgumentNaming = new("MCPP022", "Prompt argument names mix naming styles", LintSeverity.Warning);
+
+    /// <summary>MCPP023: a prompt argument has a vague name such as <c>data</c> or <c>value</c>.</summary>
+    public static readonly LintRule VaguePromptArgumentName = new("MCPP023", "Prompt argument name is vague", LintSeverity.Info);
+
+    /// <summary>MCPP024: the prompt description only restates the prompt name or title.</summary>
+    public static readonly LintRule PromptDescriptionRestatesName = new("MCPP024", "Prompt description only restates the name", LintSeverity.Warning);
+
     /// <summary>Gets all built-in rules, ordered by id.</summary>
     public static IReadOnlyList<LintRule> All { get; } =
     [
@@ -74,6 +98,14 @@ public static class LintRules
         StructuredOutputWithoutSchema,
         DescriptionRestatesName,
         EnumWithoutValuesOrType,
+        PromptMissingDescription,
+        PromptDescriptionTooShort,
+        PromptArgumentMissingDescription,
+        InvalidPromptName,
+        InconsistentPromptNaming,
+        InconsistentPromptArgumentNaming,
+        VaguePromptArgumentName,
+        PromptDescriptionRestatesName,
     ];
 
     internal static bool IsPortabilityRule(string ruleId) =>

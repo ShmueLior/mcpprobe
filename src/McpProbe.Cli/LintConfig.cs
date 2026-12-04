@@ -15,7 +15,7 @@ internal sealed class LintConfig
 
     public static readonly string[] RootKeys = ["$schema", "lint"];
     public static readonly string[] LintKeys = ["failOn", "strict", "nested", "minDescriptionLength", "minDescriptionWords", "rules", "ignore", "baseline"];
-    public static readonly string[] IgnoreKeys = ["rule", "tool", "parameter", "reason"];
+    public static readonly string[] IgnoreKeys = ["rule", "tool", "parameter", "kind", "reason"];
 
     private static readonly JsonDocumentOptions s_documentOptions = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
@@ -164,16 +164,27 @@ internal sealed class LintConfig
             var tool = entry.TryGetPropertyValue("tool", out var t) ? AsString(t, name, $"{where}.tool") : null;
             var parameter = entry.TryGetPropertyValue("parameter", out var p) ? AsString(p, name, $"{where}.parameter") : null;
             var reason = entry.TryGetPropertyValue("reason", out var why) ? AsString(why, name, $"{where}.reason", allowEmpty: true) : null;
+            var kind = entry.TryGetPropertyValue("kind", out var k) ? ParseKind(AsString(k, name, $"{where}.kind"), name, where) : (LintTargetKind?)null;
             if (rule is null && tool is null)
             {
                 throw new FormatException($"{name}: {where}: needs a 'rule' or a 'tool'. To hide everything, set lint.failOn to \"none\".");
             }
 
-            entries.Add(new LintSuppression(rule, tool, parameter, reason));
+            entries.Add(new LintSuppression(rule, tool, parameter, reason) { Kind = kind });
         }
 
         return entries;
     }
+
+    private static LintTargetKind ParseKind(string value, string name, string where) => value switch
+    {
+        "tool" => LintTargetKind.Tool,
+        "prompt" => LintTargetKind.Prompt,
+        "resource" => LintTargetKind.Resource,
+        "resourceTemplate" => LintTargetKind.ResourceTemplate,
+        "resource template" => LintTargetKind.ResourceTemplate,
+        _ => throw new FormatException($"{name}: {where}.kind: unknown kind '{Printable.Text(value, 50)}'. Use tool, prompt, resource or resourceTemplate."),
+    };
 
     private static string FindRule(string id, string name, string where) =>
         LintRules.All.FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase))?.Id

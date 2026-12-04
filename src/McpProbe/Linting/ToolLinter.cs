@@ -16,7 +16,7 @@ namespace McpProbe.Linting;
 /// With <see cref="LintOptions.Strict"/>, MCPP009-MCPP012 also walk <c>inputSchema</c> and <c>outputSchema</c> for
 /// portability issues (paths such as <c>inputSchema.properties.city</c>). MCPP016 uses the same walk and paths, but runs by default.
 /// </remarks>
-public static class ToolLinter
+public static partial class ToolLinter
 {
     private static readonly HashSet<string> PayloadParameterNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -47,7 +47,15 @@ public static class ToolLinter
     /// <param name="surface">The surface.</param>
     /// <param name="options">Rule options. Defaults to <see cref="LintOptions"/> defaults.</param>
     /// <returns>The findings.</returns>
-    public static LintReport Lint(ToolSurface surface, LintOptions? options = null)
+    public static LintReport Lint(ToolSurface surface, LintOptions? options = null) =>
+        Lint(surface, prompts: null, options);
+
+    /// <summary>Lints a captured tool surface and, when provided, the prompts from <c>prompts/list</c>.</summary>
+    /// <param name="surface">The tool surface.</param>
+    /// <param name="prompts">Prompts to lint. Null means the server's prompts were not listed.</param>
+    /// <param name="options">Rule options. Defaults to <see cref="LintOptions"/> defaults.</param>
+    /// <returns>The findings.</returns>
+    public static LintReport Lint(ToolSurface surface, IEnumerable<Prompt>? prompts, LintOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(surface);
         options ??= new LintOptions();
@@ -96,6 +104,8 @@ public static class ToolLinter
             "Parameter",
             options,
             findings);
+
+        LintPrompts(prompts, options, findings);
 
         var (active, suppressed, unused) = LintSuppression.Apply(findings, options.Suppressions, options);
         var (remaining, baselined, stale) = LintBaseline.Apply(findings, active, options.Baseline, options);
@@ -325,7 +335,8 @@ public static class ToolLinter
         LintRule rule,
         string noun,
         LintOptions options,
-        List<LintFinding> findings)
+        List<LintFinding> findings,
+        LintTargetKind kind = LintTargetKind.Tool)
     {
         if (options.SeverityOf(rule) == LintSeverity.None)
         {
@@ -360,16 +371,17 @@ public static class ToolLinter
         foreach (var item in classified.Where(i => i.Style != majority))
         {
             Add(findings, options, rule, item.Tool, item.Parameter,
-                $"{noun} name '{item.Name}' is {NamingStyles.Describe(item.Name, item.Style)}, but most {noun.ToLowerInvariant()} names on this server are {NamingStyles.Label(majority)}.");
+                $"{noun} name '{item.Name}' is {NamingStyles.Describe(item.Name, item.Style)}, but most {noun.ToLowerInvariant()} names on this server are {NamingStyles.Label(majority)}.",
+                kind);
         }
     }
 
-    private static void Add(List<LintFinding> findings, LintOptions options, LintRule rule, string tool, string? parameter, string message)
+    internal static void Add(List<LintFinding> findings, LintOptions options, LintRule rule, string tool, string? parameter, string message, LintTargetKind kind = LintTargetKind.Tool)
     {
         var severity = options.SeverityOf(rule);
         if (severity != LintSeverity.None)
         {
-            findings.Add(new LintFinding(rule.Id, severity, tool, parameter, message));
+            findings.Add(new LintFinding(rule.Id, severity, tool, parameter, message) { Kind = kind });
         }
     }
 
