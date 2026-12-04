@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- The GitHub Action description is now under 125 characters so it can be published to the Marketplace.
+
 ## [0.6.0-preview] - 2026-12-04
 
 ### Added

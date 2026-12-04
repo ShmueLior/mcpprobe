@@ -1,7 +1,5 @@
 name: 'McpProbe tool surface check'
-description: >-
-  Install the McpProbe .NET CLI and run tool-surface diff and lint against an MCP
-  server over stdio or HTTP. Fails the job on breaking changes or lint findings.
+description: "Diff and lint an MCP server's tool surface with McpProbe. Fails the job on breaking changes or lint findings."
 author: Lior Shmueli
 
 branding:
