@@ -76,6 +76,14 @@ McpAssert.That(prompts).ContainsPrompt("plan_trip").HasArgument("city", required
 McpAssert.That(resources).ContainsResource("weather://cities").HasMimeType("text/plain");
 ```
 
+If a tool throws an exception that is not an `McpException`, the SDK hides it behind a generic message, `An error occurred invoking 'tool'.` In the in-memory host McpProbe shows the real exception instead, so a failing `Succeeded()` tells you what went wrong:
+
+```
+Expected the tool call to succeed, but it returned an error: "An error occurred invoking 'update_todo_item': FormatException: The input string 'abc' was not in a correct format.".
+```
+
+The same applies to prompts and resources, which throw on the client. Set `McpProbeHostOptions.IncludeServerExceptions = false` to get the generic text a remote client would see.
+
 ## Snapshot workflow
 
 ```csharp
