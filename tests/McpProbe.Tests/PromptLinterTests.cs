@@ -231,10 +231,10 @@ public sealed class PromptLinterTests
     {
         await using var probe = await McpProbeHost.StartAsync(mcp => mcp.WithPromptsFromAssembly(typeof(WeatherPrompts).Assembly), TestContext.Current.CancellationToken);
 
-        var prompts = await ListedContracts.ListPromptsAsync(probe.Client, TestContext.Current.CancellationToken);
+        var prompts = await ListedContracts.ListAsync(probe.Client, includeResources: false, TestContext.Current.CancellationToken);
 
-        Assert.NotNull(prompts);
-        Assert.Contains(prompts, p => p.Name == "plan_trip");
+        Assert.NotNull(prompts.Prompts);
+        Assert.Contains(prompts.Prompts, p => p.Name == "plan_trip");
     }
 
     [Fact]
@@ -242,10 +242,10 @@ public sealed class PromptLinterTests
     {
         await using var probe = await McpProbeHost.StartAsync(mcp => mcp.WithToolsFromAssembly(typeof(WeatherTools).Assembly), TestContext.Current.CancellationToken);
 
-        var prompts = await ListedContracts.ListPromptsAsync(probe.Client, TestContext.Current.CancellationToken);
+        var prompts = await ListedContracts.ListAsync(probe.Client, includeResources: false, TestContext.Current.CancellationToken);
         var report = await probe.LintToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Null(prompts);
+        Assert.Null(prompts.Prompts);
         Assert.DoesNotContain(report.Findings, f => f.Kind == LintTargetKind.Prompt);
     }
 

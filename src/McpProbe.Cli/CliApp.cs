@@ -238,6 +238,10 @@ internal static class CliApp
         {
             Description = "Also run schema-portability rules MCPP009-MCPP012. Those findings fail the command only when their severity is error.",
         };
+        var resources = new Option<bool>("--resources")
+        {
+            Description = "Also lint the resources from resources/list. Resource templates are always linted.",
+        };
         var config = new Option<string?>("--config")
         {
             Description = $"Read lint settings from this file instead of the nearest {LintConfig.FileName} (looked up from the current directory to the repository root). Flags override the file.",
@@ -257,13 +261,14 @@ internal static class CliApp
         var report = BuildReportOption();
         var format = BuildFormatOption();
         var sarif = BuildSarifOption();
-        var command = new Command("lint", "Lint tool names, descriptions and parameters, and prompts when the server has them. Exits 1 on findings at or above --fail-on, or on a portability error when --strict is set.");
+        var command = new Command("lint", "Lint tool names, descriptions and parameters, prompts and resource templates when the server has them. Exits 1 on findings at or above --fail-on, or on a portability error when --strict is set.");
         server.AddTo(command);
         command.Options.Add(failOn);
         command.Options.Add(minLength);
         command.Options.Add(rules);
         command.Options.Add(nested);
         command.Options.Add(strict);
+        command.Options.Add(resources);
         command.Options.Add(config);
         command.Options.Add(noConfig);
         command.Options.Add(baseline);
@@ -328,6 +333,11 @@ internal static class CliApp
                 options.Strict = parse.GetValue(strict);
             }
 
+            if (IsSet(parse, resources))
+            {
+                options.LintResources = parse.GetValue(resources);
+            }
+
             foreach (var rule in parse.GetValue(rules) ?? [])
             {
                 var parts = rule.Split('=', 2, StringSplitOptions.TrimEntries);
@@ -340,8 +350,8 @@ internal static class CliApp
                 options.Severities[parts[0]] = ParseSeverity(parts[1]);
             }
 
-            var (surface, prompts) = await server.CaptureForLintAsync(parse, stderr, ct).ConfigureAwait(false);
-            var lint = prompts is null ? ToolLinter.Lint(surface, options) : ToolLinter.Lint(surface, prompts, options);
+            var (surface, contracts) = await server.CaptureForLintAsync(parse, stderr, options.LintResources, ct).ConfigureAwait(false);
+            var lint = contracts is null ? ToolLinter.Lint(surface, options) : ToolLinter.Lint(surface, contracts, options);
             var artifact = SarifArtifact.Resolve(server.FromFilePath(parse), workingDirectory);
             var sarifText = outputFormat == "sarif" || sarifPath is not null ? lint.ToSarif(artifact) : string.Empty;
             await WriteOutputAsync(

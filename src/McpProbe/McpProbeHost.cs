@@ -193,9 +193,9 @@ public sealed class McpProbeHost : IAsyncDisposable
     /// <returns>The lint report. Call <see cref="LintReport.ThrowIfFailed"/> to fail a test on findings.</returns>
     public async Task<LintReport> LintToolsAsync(LintOptions? options = null, CancellationToken cancellationToken = default)
     {
-        var surface = await ToolSurface.CaptureAsync(Client, cancellationToken).ConfigureAwait(false);
-        var prompts = await ListedContracts.ListPromptsAsync(Client, cancellationToken).ConfigureAwait(false);
-        return prompts is null ? ToolLinter.Lint(surface, options) : ToolLinter.Lint(surface, prompts, options);
+        var contracts = await ListedContracts.ListAsync(Client, options?.LintResources ?? false, cancellationToken).ConfigureAwait(false);
+        var surface = ToolSurface.FromTools(contracts.Tools ?? []);
+        return ToolLinter.Lint(surface, contracts, options);
     }
 
     /// <summary>

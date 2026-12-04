@@ -48,7 +48,7 @@ public static partial class ToolLinter
     /// <param name="options">Rule options. Defaults to <see cref="LintOptions"/> defaults.</param>
     /// <returns>The findings.</returns>
     public static LintReport Lint(ToolSurface surface, LintOptions? options = null) =>
-        LintCore(surface, prompts: null, options);
+        LintCore(surface, contracts: null, options);
 
     /// <summary>Lints a captured tool surface and the prompts from <c>prompts/list</c>.</summary>
     /// <param name="surface">The tool surface.</param>
@@ -58,12 +58,24 @@ public static partial class ToolLinter
     public static LintReport Lint(ToolSurface surface, IEnumerable<Prompt> prompts, LintOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(prompts);
-        return LintCore(surface, prompts, options);
+        return LintCore(surface, new LintListedContracts { Prompts = prompts.ToList() }, options);
     }
 
-    private static LintReport LintCore(ToolSurface surface, IEnumerable<Prompt>? prompts, LintOptions? options)
+    /// <summary>Lints a captured tool surface and the prompts, resource templates and resources the server listed.</summary>
+    /// <param name="surface">The tool surface.</param>
+    /// <param name="contracts">Listed prompts, resource templates, resources and protocol tools. If those contracts were not listed, call <see cref="Lint(ToolSurface, LintOptions?)"/> instead.</param>
+    /// <param name="options">Rule options. Defaults to <see cref="LintOptions"/> defaults.</param>
+    /// <returns>The findings.</returns>
+    public static LintReport Lint(ToolSurface surface, LintListedContracts contracts, LintOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(contracts);
+        return LintCore(surface, contracts, options);
+    }
+
+    private static LintReport LintCore(ToolSurface surface, LintListedContracts? contracts, LintOptions? options)
     {
         ArgumentNullException.ThrowIfNull(surface);
+        var prompts = contracts?.Prompts;
         options ??= new LintOptions();
         if (options.MinToolDescriptionLength < 0)
         {
@@ -112,6 +124,8 @@ public static partial class ToolLinter
             findings);
 
         LintPrompts(prompts, options, findings);
+        LintResources(contracts, options, findings);
+        LintIcons(contracts, options, findings);
 
         var listed = prompts is null ? LintListedKinds.None : LintListedKinds.Prompts;
         var (active, suppressed, unused) = LintSuppression.Apply(findings, options.Suppressions, options, listed);

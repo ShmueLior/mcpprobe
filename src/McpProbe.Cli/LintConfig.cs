@@ -14,7 +14,7 @@ internal sealed class LintConfig
     public const string FileName = "mcpprobe.json";
 
     public static readonly string[] RootKeys = ["$schema", "lint"];
-    public static readonly string[] LintKeys = ["failOn", "strict", "nested", "minDescriptionLength", "minDescriptionWords", "rules", "ignore", "baseline"];
+    public static readonly string[] LintKeys = ["failOn", "strict", "nested", "resources", "minDescriptionLength", "minDescriptionWords", "rules", "ignore", "baseline"];
     public static readonly string[] IgnoreKeys = ["rule", "tool", "parameter", "kind", "reason"];
 
     private static readonly JsonDocumentOptions s_documentOptions = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
@@ -26,6 +26,8 @@ internal sealed class LintConfig
     public bool? Strict { get; private init; }
 
     public bool? Nested { get; private init; }
+
+    public bool? Resources { get; private init; }
 
     public int? MinDescriptionLength { get; private init; }
 
@@ -101,6 +103,7 @@ internal sealed class LintConfig
             FailOn = lint.TryGetPropertyValue("failOn", out var failOn) ? ParseSeverity(failOn, name, "lint.failOn") : null,
             Strict = lint.TryGetPropertyValue("strict", out var strict) ? AsBool(strict, name, "lint.strict") : null,
             Nested = lint.TryGetPropertyValue("nested", out var nested) ? AsBool(nested, name, "lint.nested") : null,
+            Resources = lint.TryGetPropertyValue("resources", out var resources) ? AsBool(resources, name, "lint.resources") : null,
             MinDescriptionLength = lint.TryGetPropertyValue("minDescriptionLength", out var length) ? AsCount(length, name, "lint.minDescriptionLength") : null,
             MinDescriptionWords = lint.TryGetPropertyValue("minDescriptionWords", out var words) ? AsCount(words, name, "lint.minDescriptionWords") : null,
             Rules = lint.TryGetPropertyValue("rules", out var rules) ? ParseRules(rules, name) : new Dictionary<string, LintSeverity>(),
@@ -117,6 +120,7 @@ internal sealed class LintConfig
         options.FailOn = FailOn ?? options.FailOn;
         options.Strict = Strict ?? options.Strict;
         options.CheckNestedParameters = Nested ?? options.CheckNestedParameters;
+        options.LintResources = Resources ?? options.LintResources;
         options.MinToolDescriptionLength = MinDescriptionLength ?? options.MinToolDescriptionLength;
         options.MinToolDescriptionWords = MinDescriptionWords ?? options.MinToolDescriptionWords;
         foreach (var (rule, severity) in Rules)

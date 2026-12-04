@@ -157,12 +157,18 @@ strict.ThrowIfFailed();
 | MCPP022 | warning | All prompt argument names use the same style. |
 | MCPP023 | info | Prompt argument names aren't vague (`data`, `value`, `input`, ...). |
 | MCPP024 | warning | The prompt description says more than the prompt name or title. |
+| MCPP025 | warning | A resource template has a description. Listed resources are checked only with `--resources`. |
+| MCPP026 | error | A resource `uri` is a non-empty absolute URI with a scheme, a resource template `uriTemplate` is non-empty and has a scheme before its first `{`, and prompt names, resource URIs and uriTemplates aren't listed twice. |
+| MCPP027 | warning | A resource template has a `name`. Listed resources are checked only with `--resources`. |
+| MCPP028 | warning | Icons use an `http:`, `https:` or `data:` `src`, `mimeType` looks like `type/subtype`, each size is `WxH` or `any`, and `theme` is `light` or `dark`. Checked on tools, prompts and resource templates from a live server. Nothing is fetched. |
 
 Change severities with `LintOptions.Severities["MCPP007"] = LintSeverity.None`, and the threshold with `LintOptions.FailOn`. By default MCPP003, MCPP006 and MCPP007 check top-level parameters. Set `LintOptions.CheckNestedParameters = true` (CLI: `mcpprobe lint --nested`) to also check nested object properties and array items (reported as `home.zip` or `stops[].city`), following local `$ref`s; a schema used in several places is checked once.
 
 Set `LintOptions.Strict = true` (CLI: `mcpprobe lint --strict`) to also run MCPP009-MCPP012, the schema-portability checks from MCP Inspector, on `inputSchema` and `outputSchema`. Those findings are reported with paths such as `inputSchema.properties.city` (the existing parameter rules still use `city`). MCPP010 does not report `[T, "null"]` (for example `["integer","null"]`): the C# and Go SDKs write that for every nullable parameter and an author can't change it, so this differs from Inspector's type-union check; use Inspector if you need its exact report. Unions of two or more non-null types, and longer unions with `null`, are still reported. Portability findings fail the report only when their effective severity is error, so a type-union warning does not trip the default `FailOn = Warning` gate; use `--rule MCPP010=error` if you want that warning to fail. A single portability rule can be turned on without `--strict` by setting its severity, or turned off with `--rule MCPP011=none`. MCPP008 is reserved for a community issue and is not implemented here.
 
 `lint` and `LintToolsAsync` also check prompts when the server declares the prompts capability. They skip `prompts/list` when it does not, so a tool-only server is unchanged. A snapshot passed with `--from-file` has tools only. Prompt findings are labeled `prompt` in the text and HTML reports. Ignore entries and lint baselines can set `kind` to `prompt`; if `kind` is omitted, the entry matches any kind. To get the previous tool-only lint result, turn the prompt rules off with `--rule MCPP017=none` through `--rule MCPP024=none`.
+
+They also check resource templates (MCPP025-MCPP027) when the server declares the resources capability. Resources from `resources/list` are checked only with `--resources` (config `lint.resources`), because file-style servers can list hundreds of them. Note that the C# SDK lists a resource declared with a fixed URI (no `{...}`) in `resources/list`, not in `resources/templates/list`, so it is only linted with `--resources`. MCPP028 checks icons on tools, prompts and resource templates listed from a live server. A snapshot doesn't carry icons, so `--from-file` doesn't check them. Icons are never fetched.
 
 MCPP013-MCPP016 run by default and use `FailOn` like MCPP001-MCPP007. They are kept narrow on purpose: MCPP013 only reads explicit hints (an unset `destructiveHint` is fine) and matches whole name segments from `LintOptions.DestructiveNameTokens`; MCPP014 only fires on the phrases in `LintOptions.StructuredOutputCues`; MCPP016 walks `inputSchema` and `outputSchema` with the same paths as the `--strict` rules, and does not ask for a `type` on mixed-type enums (including ones with `null`) or on `anyOf`/`oneOf`/`allOf` branches, which usually take their type from the parent.
 
@@ -177,6 +183,7 @@ A server with legacy debt can keep its lint settings, and the findings it has de
     "failOn": "warning",
     "strict": false,
     "nested": false,
+    "resources": false,
     "minDescriptionLength": 20,
     "minDescriptionWords": 4,
     "rules": { "MCPP007": "none", "MCPP003": "error" },
