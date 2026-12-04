@@ -129,7 +129,7 @@ inputs:
       Exact McpProbe.Cli version to install. Defaults to the same version as this
       repository's package. Do not set this to latest.
     required: false
-    default: '0.5.0-preview'
+    default: '0.6.0-preview'
   source:
     description: >-
       If set, the only NuGet source used to install McpProbe.Cli (a folder of
