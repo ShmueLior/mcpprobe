@@ -138,7 +138,7 @@ public sealed class LintBaseline
 
             if (entry.Kind is { } kind && kind != LintTargetKind.Tool)
             {
-                node["kind"] = LintFinding.KindLabel(kind);
+                node["kind"] = kind == LintTargetKind.ResourceTemplate ? "resourceTemplate" : LintFinding.KindLabel(kind);
             }
 
             findings.Add(node);
