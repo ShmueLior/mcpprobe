@@ -160,6 +160,8 @@ McpProbe.McpProbeHostOptions.ConfigureServer.get -> System.Action<ModelContextPr
 McpProbe.McpProbeHostOptions.ConfigureServer.set -> void
 McpProbe.McpProbeHostOptions.ConfigureServices.get -> System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>?
 McpProbe.McpProbeHostOptions.ConfigureServices.set -> void
+McpProbe.McpProbeHostOptions.IncludeServerExceptions.get -> bool
+McpProbe.McpProbeHostOptions.IncludeServerExceptions.set -> void
 McpProbe.McpProbeHostOptions.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory?
 McpProbe.McpProbeHostOptions.LoggerFactory.set -> void
 McpProbe.McpProbeHostOptions.McpProbeHostOptions() -> void
