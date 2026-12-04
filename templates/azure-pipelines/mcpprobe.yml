@@ -9,7 +9,7 @@
 #       type: github
 #       name: ShmueLior/mcpprobe
 #       endpoint: GitHub
-#       ref: refs/tags/v0.6.0-preview
+#       ref: refs/tags/v0.6.1-preview
 #
 #   steps:
 #   - checkout: self
