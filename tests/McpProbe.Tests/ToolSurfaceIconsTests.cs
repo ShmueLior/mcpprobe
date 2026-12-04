@@ -201,4 +201,22 @@ public sealed class ToolSurfaceIconsTests
         Assert.Equal(ChangeSeverity.NonBreaking, change.Severity);
         Assert.Contains("to (unset)", change.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Capture_SkipsIconsWithoutSrc_SoTheSnapshotReadsBack()
+    {
+        var tool = Tool("weather");
+        tool.Icons = [new Icon { Source = "" }, new Icon { Source = "https://example.com/a.png" }];
+
+        var json = Surface(tool).ToJson();
+        var icon = Assert.Single(Assert.Single(ToolSurface.Parse(json).Tools).Icons!);
+
+        Assert.Equal("https://example.com/a.png", icon.Source);
+    }
+
+    [Fact]
+    public void IconContract_RejectsEmptySource()
+    {
+        Assert.Throws<ArgumentException>(() => new IconContract(""));
+    }
 }

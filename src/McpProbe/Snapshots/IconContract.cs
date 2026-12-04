@@ -14,7 +14,7 @@ public sealed class IconContract : IEquatable<IconContract>
     /// <param name="theme">Optional theme, <c>light</c> or <c>dark</c>.</param>
     public IconContract(string source, string? mimeType = null, IReadOnlyList<string>? sizes = null, string? theme = null)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentException.ThrowIfNullOrEmpty(source);
         Source = source;
         MimeType = mimeType;
         Sizes = CopySizes(sizes);

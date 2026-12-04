@@ -237,12 +237,14 @@ public sealed class ToolSurface
         var copied = new List<IconContract>(icons.Count);
         foreach (var icon in icons)
         {
-            if (icon is null)
+            // The snapshot parser requires a non-empty 'src', so an icon without one is left out
+            // instead of writing a file that can't be read back. MCPP028 (icon lint) reports it.
+            if (icon is null || string.IsNullOrEmpty(icon.Source))
             {
                 continue;
             }
 
-            copied.Add(new IconContract(icon.Source ?? string.Empty, icon.MimeType, icon.Sizes?.ToArray(), icon.Theme));
+            copied.Add(new IconContract(icon.Source, icon.MimeType, icon.Sizes?.ToArray(), icon.Theme));
         }
 
         return copied.Count == 0 ? null : copied;
