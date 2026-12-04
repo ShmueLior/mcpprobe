@@ -55,12 +55,21 @@ public sealed record LintSuppression(string? RuleId = null, string? ToolPattern 
             parts.Add($"parameter {Printable.Text(ParameterPattern, 100)}");
         }
 
+        if (Kind is { } kind)
+        {
+            parts.Add($"kind {LintFinding.KindLabel(kind)}");
+        }
+
         return string.Join(", ", parts);
     }
 
+    /// <summary>Whether the entry is about a prompt, resource or resource template that this run did not list, so it can't be called unused.</summary>
+    internal bool TargetsUnlistedKind(LintListedKinds listed) =>
+        Kind is { } kind && kind != LintTargetKind.Tool && !listed.Includes(kind);
+
     /// <summary>Splits the findings into the ones to report and the ones a suppression hides, and lists the entries that hid nothing.</summary>
     internal static (List<LintFinding> Active, List<LintFinding> Hidden, List<LintSuppression> Unused) Apply(
-        List<LintFinding> findings, IList<LintSuppression> suppressions, LintOptions options)
+        List<LintFinding> findings, IList<LintSuppression> suppressions, LintOptions options, LintListedKinds listed = LintListedKinds.All)
     {
         if (suppressions.Count == 0)
         {
@@ -84,7 +93,7 @@ public sealed record LintSuppression(string? RuleId = null, string? ToolPattern 
             (matched ? hidden : active).Add(finding);
         }
 
-        var unused = suppressions.Where((s, i) => !used[i] && s.CouldMatch(options)).Distinct().ToList();
+        var unused = suppressions.Where((s, i) => !used[i] && s.CouldMatch(options) && !s.TargetsUnlistedKind(listed)).Distinct().ToList();
         return (active, hidden, unused);
     }
 

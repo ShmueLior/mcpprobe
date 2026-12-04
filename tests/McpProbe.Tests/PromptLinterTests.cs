@@ -248,4 +248,35 @@ public sealed class PromptLinterTests
         Assert.Null(prompts);
         Assert.DoesNotContain(report.Findings, f => f.Kind == LintTargetKind.Prompt);
     }
+
+    [Fact]
+    public void Baseline_PromptKind_NotStaleWhenPromptsWereNotListed()
+    {
+        var baseline = LintBaseline.Parse("""{"formatVersion":1,"findings":[{"rule":"MCPP017","tool":"search","kind":"prompt"}]}""");
+
+        var report = ToolLinter.Lint(Empty, prompts: null, new LintOptions { Baseline = baseline });
+
+        Assert.Empty(report.StaleBaselineEntries);
+    }
+
+    [Fact]
+    public void Baseline_PromptKind_StaleWhenPromptsWereListedWithoutIt()
+    {
+        var baseline = LintBaseline.Parse("""{"formatVersion":1,"findings":[{"rule":"MCPP017","tool":"search","kind":"prompt"}]}""");
+
+        var report = ToolLinter.Lint(Empty, [], new LintOptions { Baseline = baseline });
+
+        Assert.Single(report.StaleBaselineEntries);
+    }
+
+    [Fact]
+    public void Ignore_PromptKind_NotUnusedWhenPromptsWereNotListed()
+    {
+        var options = new LintOptions();
+        options.Suppressions.Add(new LintSuppression(RuleId: "MCPP017") { Kind = LintTargetKind.Prompt });
+
+        var report = ToolLinter.Lint(Empty, prompts: null, options);
+
+        Assert.Empty(report.UnusedSuppressions);
+    }
 }

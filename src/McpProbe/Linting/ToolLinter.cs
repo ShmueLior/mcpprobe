@@ -107,8 +107,9 @@ public static partial class ToolLinter
 
         LintPrompts(prompts, options, findings);
 
-        var (active, suppressed, unused) = LintSuppression.Apply(findings, options.Suppressions, options);
-        var (remaining, baselined, stale) = LintBaseline.Apply(findings, active, options.Baseline, options);
+        var listed = prompts is null ? LintListedKinds.None : LintListedKinds.Prompts;
+        var (active, suppressed, unused) = LintSuppression.Apply(findings, options.Suppressions, options, listed);
+        var (remaining, baselined, stale) = LintBaseline.Apply(findings, active, options.Baseline, options, listed);
         return new LintReport(Order(remaining), options.FailOn, Order(suppressed), unused, Order(baselined), stale);
     }
 

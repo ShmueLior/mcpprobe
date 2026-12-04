@@ -153,7 +153,7 @@ public sealed class LintBaseline
     /// An entry is not stale when it could not have matched: its rule did not run, or it is a nested path without nested checks.
     /// </summary>
     internal static (List<LintFinding> Active, List<LintFinding> Baselined, List<LintBaselineEntry> Stale) Apply(
-        List<LintFinding> all, List<LintFinding> active, LintBaseline? baseline, LintOptions options)
+        List<LintFinding> all, List<LintFinding> active, LintBaseline? baseline, LintOptions options, LintListedKinds listed = LintListedKinds.All)
     {
         if (baseline is null)
         {
@@ -169,7 +169,8 @@ public sealed class LintBaseline
 
         // Compare with every finding, ignored ones too, so an entry that an ignore rule also covers is not called stale.
         var stale = baseline.Entries
-            .Where(e => !all.Any(e.Matches) && new LintSuppression(e.RuleId, ParameterPattern: e.ParameterName).CouldMatch(options))
+            .Where(e => !all.Any(e.Matches) && new LintSuppression(e.RuleId, ParameterPattern: e.ParameterName).CouldMatch(options) &&
+                (e.Kind is not { } kind || kind == LintTargetKind.Tool || listed.Includes(kind)))
             .ToList();
         return (kept, baselined, stale);
     }
