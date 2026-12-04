@@ -43,7 +43,7 @@ internal static class CliApp
         var root = new RootCommand("Check an MCP server's tool surface: snapshot it, diff it against a committed snapshot, and lint it.")
         {
             BuildSnapshotCommand(stdout, stderr),
-            BuildDiffCommand(stdout, stderr),
+            BuildDiffCommand(stdout, stderr, workingDirectory),
             BuildLintCommand(stdout, stderr, workingDirectory),
         };
         return root;
@@ -83,6 +83,32 @@ internal static class CliApp
         Description = "Also write a self-contained HTML report to this file. stdout and the exit code are unchanged.",
     };
 
+    internal static readonly string[] FormatNames = ["text", "json", "sarif"];
+
+    private static Option<string> BuildFormatOption()
+    {
+        var option = new Option<string>("--format")
+        {
+            Description = "Output on stdout: text (default), json (McpProbe report format) or sarif (SARIF 2.1.0).",
+            DefaultValueFactory = _ => "text",
+        };
+        option.AcceptOnlyFromAmong(FormatNames);
+        return option;
+    }
+
+    private static Option<string?> BuildSarifOption() => new("--sarif")
+    {
+        Description = "Also write a SARIF 2.1.0 file here, for tools such as GitHub code scanning. stdout and the exit code are unchanged.",
+    };
+
+    /// <summary>Writes the chosen format to stdout. Machine-readable output already ends with a newline, so it is written as is.</summary>
+    private static Task WriteOutputAsync(TextWriter stdout, string format, string text, string json, string sarif) => format switch
+    {
+        "json" => stdout.WriteAsync(json),
+        "sarif" => stdout.WriteAsync(sarif),
+        _ => stdout.WriteLineAsync(text),
+    };
+
     /// <summary>A blank <c>--report</c> is a usage error; checked before connecting so nothing is written.</summary>
     private static string? ReportPath(ParseResult parse, Option<string?> report) => FilePath(parse.GetValue(report), "--report");
 
@@ -105,7 +131,7 @@ internal static class CliApp
         }
     }
 
-    private static Command BuildDiffCommand(TextWriter stdout, TextWriter stderr)
+    private static Command BuildDiffCommand(TextWriter stdout, TextWriter stderr, string? workingDirectory)
     {
         var server = new ServerOptions(allowFile: true);
         var baseline = new Option<string>("--baseline", "-b")
@@ -119,15 +145,21 @@ internal static class CliApp
         };
 
         var report = BuildReportOption();
+        var format = BuildFormatOption();
+        var sarif = BuildSarifOption();
 
         var command = new Command("diff", "Compare a server's tool surface with a snapshot. Exits 1 on breaking changes.");
         server.AddTo(command);
         command.Options.Add(baseline);
         command.Options.Add(failOnNonBreaking);
         command.Options.Add(report);
+        command.Options.Add(format);
+        command.Options.Add(sarif);
         command.SetAction((parse, ct) => RunGuardedAsync(stderr, async () =>
         {
             var reportPath = ReportPath(parse, report);
+            var sarifPath = FilePath(parse.GetValue(sarif), "--sarif");
+            var outputFormat = parse.GetValue(format)!;
             var baselinePath = Path.GetFullPath(parse.GetValue(baseline)!);
             if (!File.Exists(baselinePath))
             {
@@ -138,15 +170,38 @@ internal static class CliApp
             var expected = ToolSurface.Parse(await File.ReadAllTextAsync(baselinePath, ct).ConfigureAwait(false));
             var current = await server.CaptureAsync(parse, stderr, ct).ConfigureAwait(false);
             var diff = ToolSurfaceComparer.Compare(expected, current);
-            await stdout.WriteLineAsync(diff.ToReport()).ConfigureAwait(false);
+            var failNonBreaking = parse.GetValue(failOnNonBreaking);
+            var failed = diff.HasBreakingChanges || (diff.HasChanges && failNonBreaking);
+            var artifact = SarifArtifact.Resolve(baselinePath, workingDirectory);
+            var sarifText = outputFormat == "sarif" || sarifPath is not null ? diff.ToSarif(artifact) : string.Empty;
+            await WriteOutputAsync(
+                stdout,
+                outputFormat,
+                diff.ToReport(),
+                outputFormat == "json" ? diff.ToJson(failNonBreaking) : string.Empty,
+                sarifText).ConfigureAwait(false);
             if (reportPath is not null)
             {
                 await WriteFileAtomicAsync(reportPath, diff.ToHtml(), ct).ConfigureAwait(false);
             }
 
-            if (diff.HasBreakingChanges || (diff.HasChanges && parse.GetValue(failOnNonBreaking)))
+            if (sarifPath is not null)
             {
-                await stdout.WriteLineAsync("\nIf the change is intended, update the snapshot with 'mcpprobe snapshot' and commit it.").ConfigureAwait(false);
+                await WriteFileAtomicAsync(sarifPath, sarifText, ct).ConfigureAwait(false);
+            }
+
+            if (failed)
+            {
+                const string hint = "If the change is intended, update the snapshot with 'mcpprobe snapshot' and commit it.";
+                if (outputFormat == "text")
+                {
+                    await stdout.WriteLineAsync("\n" + hint).ConfigureAwait(false);
+                }
+                else
+                {
+                    await stderr.WriteLineAsync(hint).ConfigureAwait(false);
+                }
+
                 return ExitCodes.CheckFailed;
             }
 
@@ -200,6 +255,8 @@ internal static class CliApp
             Description = "Write every finding to this lint baseline file and exit 0. Run it again to refresh the file.",
         };
         var report = BuildReportOption();
+        var format = BuildFormatOption();
+        var sarif = BuildSarifOption();
         var command = new Command("lint", "Lint tool names, descriptions and parameters. Exits 1 on findings at or above --fail-on, or on a portability error when --strict is set.");
         server.AddTo(command);
         command.Options.Add(failOn);
@@ -212,9 +269,13 @@ internal static class CliApp
         command.Options.Add(baseline);
         command.Options.Add(writeBaseline);
         command.Options.Add(report);
+        command.Options.Add(format);
+        command.Options.Add(sarif);
         command.SetAction((parse, ct) => RunGuardedAsync(stderr, async () =>
         {
             var reportPath = ReportPath(parse, report);
+            var sarifPath = FilePath(parse.GetValue(sarif), "--sarif");
+            var outputFormat = parse.GetValue(format)!;
             var writePath = FilePath(parse.GetValue(writeBaseline), "--write-baseline");
             var baselinePath = FilePath(parse.GetValue(baseline), "--baseline");
             if (writePath is not null && baselinePath is not null)
@@ -281,17 +342,30 @@ internal static class CliApp
 
             var surface = await server.CaptureAsync(parse, stderr, ct).ConfigureAwait(false);
             var lint = ToolLinter.Lint(surface, options);
-            await stdout.WriteLineAsync(lint.ToReport()).ConfigureAwait(false);
+            var artifact = SarifArtifact.Resolve(server.FromFilePath(parse), workingDirectory);
+            var sarifText = outputFormat == "sarif" || sarifPath is not null ? lint.ToSarif(artifact) : string.Empty;
+            await WriteOutputAsync(
+                stdout,
+                outputFormat,
+                lint.ToReport(),
+                outputFormat == "json" ? lint.ToJson(writePath is null && lint.Failed) : string.Empty,
+                sarifText).ConfigureAwait(false);
             if (reportPath is not null)
             {
                 await WriteFileAtomicAsync(reportPath, lint.ToHtml(), ct).ConfigureAwait(false);
+            }
+
+            if (sarifPath is not null)
+            {
+                await WriteFileAtomicAsync(sarifPath, sarifText, ct).ConfigureAwait(false);
             }
 
             if (writePath is not null)
             {
                 var written = LintBaseline.FromReport(lint);
                 await WriteFileAtomicAsync(writePath, written.ToJson(), ct).ConfigureAwait(false);
-                await stdout.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Wrote {written.Entries.Count} finding(s) to {PrintableLines(writePath)}")).ConfigureAwait(false);
+                var wrote = string.Create(CultureInfo.InvariantCulture, $"Wrote {written.Entries.Count} finding(s) to {PrintableLines(writePath)}");
+                await (outputFormat == "text" ? stdout : stderr).WriteLineAsync(wrote).ConfigureAwait(false);
                 return ExitCodes.Success;
             }
 

@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "kind": "diff",
+  "tool": {
+    "name": "McpProbe",
+    "version": "<version>"
+  },
+  "result": "fail",
+  "summary": {
+    "changes": 4,
+    "breaking": 1,
+    "nonBreaking": 3
+  },
+  "changes": [
+    {
+      "tool": "get_alerts",
+      "kind": "tool-removed",
+      "severity": "breaking",
+      "message": "Tool was removed."
+    },
+    {
+      "tool": "get_forecast",
+      "kind": "description-changed",
+      "severity": "nonBreaking",
+      "message": "Description changed from 'Get the weather forecast for a city.' to 'Get a 7-day weather forecast for a city.'.",
+      "before": "Get the weather forecast for a city.",
+      "after": "Get a 7-day weather forecast for a city."
+    },
+    {
+      "tool": "get_forecast",
+      "path": "input.city",
+      "kind": "description-changed",
+      "severity": "nonBreaking",
+      "message": "Description of parameter 'city' changed from 'City.' to 'City name.'.",
+      "before": "City.",
+      "after": "City name."
+    },
+    {
+      "tool": "get_forecast",
+      "path": "input.days",
+      "kind": "property-added",
+      "severity": "nonBreaking",
+      "message": "Parameter 'days' was added (optional)."
+    }
+  ]
+}
