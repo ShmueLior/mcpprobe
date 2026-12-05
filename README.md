@@ -101,6 +101,22 @@ McpAssert.That(result).Succeeded().HasTextContent("Ada");
 
 `Decline()` and `Cancel()` queue the other outcomes, and `RespondWith` queues a callback that builds the `ElicitResult` from the actual request. If the server elicits and no answer is queued, the call throws instead of answering silently. `McpAssert.That(probe.Elicitation).DidNotElicit()` asserts a call never elicited at all.
 
+### Sampling
+
+Set `McpProbeHostOptions.EnableSampling = true` to script the client's answers to server-side sampling requests (`McpServer.SampleAsync`), then assert on what the server asked the model:
+
+```csharp
+await using var probe = await McpProbeHost.StartAsync(mcp => mcp.WithTools<SummaryTools>(), new McpProbeHostOptions { EnableSampling = true });
+
+probe.Sampling.Respond("Short summary.");
+var result = await probe.Client.CallToolAsync("summarize", new Dictionary<string, object?> { ["text"] = "..." });
+
+McpAssert.That(probe.Sampling).Sampled().HasMessage("Summarize").HasMaxTokens(100);
+McpAssert.That(result).Succeeded().HasTextContent("Short summary.");
+```
+
+`Reject()` and `Cancel()` make the call that triggered sampling throw instead of returning a result, since there is no "declined" value for a model response, unlike elicitation's decline. `RespondWith` queues a callback that builds the `CreateMessageResult` from the actual request. If the server samples and no answer is queued, the call throws. `McpAssert.That(probe.Sampling).DidNotSample()` asserts a call never sampled. Sampling is deprecated by the MCP spec as of 2026-07-28, but is still supported here.
+
 ## Snapshot workflow
 
 ```csharp

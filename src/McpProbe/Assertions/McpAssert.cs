@@ -96,4 +96,13 @@ public static class McpAssert
         ArgumentNullException.ThrowIfNull(script);
         return new ElicitationAssertions(script);
     }
+
+    /// <summary>Starts assertions on a sampling script.</summary>
+    /// <param name="script">The script, from <see cref="McpProbeHost.Sampling"/>.</param>
+    /// <returns>Assertions for the script.</returns>
+    public static SamplingAssertions That(SamplingScript script)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        return new SamplingAssertions(script);
+    }
 }
