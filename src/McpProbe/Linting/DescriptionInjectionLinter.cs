@@ -165,6 +165,14 @@ public static partial class ToolLinter
         foreach (Match match in EncodedBlob().Matches(description))
         {
             var token = match.Value;
+
+            // A slash-separated path (an Azure resource id, a URL path, ...) is not an encoded blob, even when
+            // it happens to mix case and digits. Base64 can use '/', but a path full of real words is far more common.
+            if (token.Contains('/', StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (!(token.Any(char.IsUpper) && token.Any(char.IsLower) && token.Any(char.IsDigit)))
             {
                 continue;

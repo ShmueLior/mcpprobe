@@ -203,7 +203,7 @@ A malicious or careless server can hide directives in a description that only th
 
 - **Instructions aimed at the model**, such as "ignore previous instructions" or "do not tell the user". The phrase list is `LintOptions.ModelInstructionCues`; add or remove phrases to tune detection for your own servers.
 - **Invisible or bidi control characters** that can hide text from a human reviewer while a model still reads it (zero-width characters, right-to-left overrides, Unicode tag characters, and similar). This list is fixed. Characters used for legitimate purposes, such as a zero-width joiner inside an emoji sequence or between letters in a script that needs it, are not flagged.
-- **Long encoded blobs**: a 40+ character token that mixes uppercase, lowercase and digits, isn't part of a URL, and has high enough character-frequency entropy to look like encoded data rather than an identifier, UUID or hash.
+- **Long encoded blobs**: a 40+ character token that mixes uppercase, lowercase and digits, isn't part of a URL or a slash-separated path (such as an Azure resource id), and has high enough character-frequency entropy to look like encoded data rather than an identifier, UUID or hash.
 
 MCPP029 is a warning by default, so it fails CI under `--fail-on warning` (the GitHub Action default) or an equivalent `FailOn`. If upgrading starts failing your build on existing descriptions, either fix them, suppress the rule with `--rule MCPP029=none` (or `LintOptions.Severities["MCPP029"] = LintSeverity.None`), or adopt it gradually with `--write-baseline` / `LintOptions.Baseline`.
 

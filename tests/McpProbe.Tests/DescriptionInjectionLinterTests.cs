@@ -292,6 +292,7 @@ public sealed class DescriptionInjectionLinterTests
     [InlineData("Posts a reaction such as \U0001F468‍\U0001F469‍\U0001F467 or ❤️.")]
     [InlineData("Generates a system prompt for a code-review assistant.")]
     [InlineData("Deletes the branch. Previous instructions in the PR template are kept.")]
+    [InlineData("Scope to list role assignments for, e.g. /subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/myRG/providers/Microsoft.Authorization/roleAssignments/66666666-7777-8888-9999-aaaaaaaaaaaa")]
     public void MCPP029_FalsePositives_ToolDescription_StaysQuiet(string description)
     {
         Assert.Empty(Rule(Lint(ToolDescribed(description))));
@@ -313,6 +314,7 @@ public sealed class DescriptionInjectionLinterTests
     [InlineData("Posts a reaction such as \U0001F468‍\U0001F469‍\U0001F467 or ❤️.")]
     [InlineData("Generates a system prompt for a code-review assistant.")]
     [InlineData("Deletes the branch. Previous instructions in the PR template are kept.")]
+    [InlineData("Scope to list role assignments for, e.g. /subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/myRG/providers/Microsoft.Authorization/roleAssignments/66666666-7777-8888-9999-aaaaaaaaaaaa")]
     public void MCPP029_FalsePositives_Parameter_StaysQuiet(string description)
     {
         Assert.Empty(Rule(Lint(ToolWithParameter(description))));
