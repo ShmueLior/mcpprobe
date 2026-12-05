@@ -48,6 +48,13 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: bash action/check-version.sh
 
+      - name: Smoke test the packed library with NUnit, MSTest and TUnit
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          dotnet test tests/SmokeTests/NUnitSmoke/NUnitSmoke.csproj -c Release
+          dotnet test tests/SmokeTests/MSTestSmoke/MSTestSmoke.csproj -c Release
+          dotnet test tests/SmokeTests/TUnitSmoke/TUnitSmoke.csproj -c Release
+
       - name: Smoke test the CLI against the sample server
         if: matrix.os == 'ubuntu-latest'
         run: |
