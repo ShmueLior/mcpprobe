@@ -66,21 +66,55 @@ public sealed class ToolSurfaceDiff
     /// <returns>The HTML document.</returns>
     public string ToHtml()
     {
-        var rows = Changes.Select(c => (RowClass: c.IsBreaking ? "breaking" : "non-breaking", Cells: new[]
-        {
-            c.IsBreaking ? "breaking" : "non-breaking",
-            c.Kind.ToString(),
-            Printable.Text(c.ToolName, 100),
-            c.Path is null ? string.Empty : Printable.Text(c.Path, 200),
-            Printable.Text(c.Message, 500),
-        }));
+        var ordered = Changes.OrderByDescending(c => c.Severity).ThenBy(c => c.Kind).ToList();
+
+        var counts = Changes.Count == 0
+            ? []
+            : (IReadOnlyList<HtmlCounts>)
+            [
+                new HtmlCounts("By impact",
+                [
+                    ("breaking", BreakingChanges.Count()),
+                    ("non-breaking", NonBreakingChanges.Count()),
+                ]),
+                new HtmlCounts("By kind",
+                    Changes.GroupBy(c => c.Kind)
+                        .OrderBy(g => g.Key)
+                        .Select(g => (ToolSurfaceChange.KindLabel(g.Key), g.Count()))
+                        .ToList()),
+            ];
+
+        var groups = ordered.Count == 0
+            ? []
+            : ordered.GroupBy(c => (c.Severity, c.Kind))
+                .Select(group => new HtmlGroup(
+                    $"{Impact(group.Key.Severity)} {ToolSurfaceChange.KindLabel(group.Key.Kind)} ({group.Count().ToString(CultureInfo.InvariantCulture)})",
+                    group.Select(ChangeRow).ToList()))
+                .ToList();
+
         return HtmlReport.Page(
             "McpProbe diff report",
             HasBreakingChanges ? "fail" : HasChanges ? "note" : "pass",
             HasBreakingChanges ? "Breaking changes" : HasChanges ? "Non-breaking changes only" : "Unchanged",
             HasChanges ? Summary(BreakingChanges.Count(), NonBreakingChanges.Count()) : "Tool surface unchanged.",
+            counts,
             ["Impact", "Kind", "Tool", "Path", "Message"],
-            rows);
+            groups);
+    }
+
+    private static string Impact(ChangeSeverity severity) => severity == ChangeSeverity.Breaking ? "breaking" : "non-breaking";
+
+    private static (string RowClass, string[] Cells) ChangeRow(ToolSurfaceChange c)
+    {
+        var impact = Impact(c.Severity);
+        return (impact, new[]
+        {
+            impact,
+            ToolSurfaceChange.KindLabel(c.Kind),
+            Printable.Text(c.ToolName, 100),
+            c.Path is null ? string.Empty : Printable.Text(c.Path, 200),
+            Printable.Text(c.Message, 500),
+        });
     }
 
     /// <summary>
