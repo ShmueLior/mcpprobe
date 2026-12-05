@@ -12,11 +12,13 @@ All notable changes to this project are documented here. The format is based on
 - MCPP008: flags a `required` entry with no matching property (for example after a parameter rename that forgot to update `required`). Runs by default, like MCPP001-MCPP007, on `inputSchema` only; with `--nested`, also checks nested objects and array items. `allOf` branches are unioned into the check (following local `$ref`s); `anyOf`/`oneOf` are skipped, since only one branch has to apply. A `required` written alongside a `$ref` is checked against the ref's resolved properties, not dropped.
 - CI now packs the library and runs a quickstart smoke test against that package with NUnit, MSTest and TUnit, so a change that breaks those frameworks fails the build instead of only showing up when someone tries it by hand.
 - A repeatable `--tool <pattern>` flag on `mcpprobe lint` and `mcpprobe diff` limits the run to matching tools (glob, case-sensitive), with a matching `tool` input in the GitHub Action and `tool` parameter in the Azure Pipelines template. A pattern that matches no tool is an error (exit 2).
+- A compatibility page (`docs/compatibility.md`) lists the public library API, CLI commands and flags, file formats, and GitHub Action and Azure Pipelines inputs, and says what is meant to stay stable going into 1.0 and what may still change.
 
 ### Changed
 
 - The README now includes a GitHub Marketplace badge that links to the Action listing.
 - HTML reports from lint and diff now show counts by severity and rule (lint) or by impact and kind (diff), group rows with the most severe first, use readable change kind names, keep the table header visible while scrolling, and use the full page width.
+- The README status line and Limitations section link to the compatibility page. The "API may change before 1.0" note stays until 1.0.0.
 
 ## [0.6.1-preview] - 2026-12-04
 

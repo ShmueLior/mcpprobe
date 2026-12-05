@@ -16,7 +16,7 @@ A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SD
 
 Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8 and .NET 10, on ModelContextProtocol 2.4.0.
 
-> Status: 0.6.1-preview on NuGet. The API may change before 1.0.
+> Status: 0.6.1-preview on NuGet. The API may change before 1.0. See [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md) for what is expected to stay stable and what may still change.
 
 ![mcpprobe CLI: snapshot a server, lint it, then catch a breaking tool-surface change](docs/demo.gif)
 
@@ -501,6 +501,7 @@ A tool's `icons` are stored when the server declares them, and omitted when ther
 
 ## Limitations
 
+- For what's expected to stay stable going into 1.0 versus what may still change, see [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md).
 - Only local `$ref`s are followed. Remote refs, `$anchor`/`$id` refs and `$dynamicRef` are compared as plain keywords, and so is `$defs` when such a ref is present.
 - `allOf`, `anyOf` and `oneOf` aren't walked; changes inside them are reported as unclassified keyword changes.
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
