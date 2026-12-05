@@ -54,4 +54,16 @@ public sealed class McpProbeHostOptions
     /// if it does.
     /// </remarks>
     public bool EnableElicitation { get; set; }
+
+    /// <summary>
+    /// Whether the host installs a <see cref="SamplingScript"/> as the client's sampling handler, so tests can
+    /// script answers with <see cref="McpProbeHost.Sampling"/>. Defaults to <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// When <see langword="true"/>, <see cref="ClientOptions"/> must not already set
+    /// <c>ClientOptions.Handlers.SamplingHandler</c>; the host throws <see cref="ArgumentException"/> at
+    /// <see cref="McpProbeHost.StartAsync(System.Action{Microsoft.Extensions.DependencyInjection.IMcpServerBuilder}, McpProbeHostOptions?, System.Threading.CancellationToken)"/>
+    /// if it does. Sampling is deprecated by the MCP spec as of 2026-07-28, but McpProbe still supports it.
+    /// </remarks>
+    public bool EnableSampling { get; set; }
 }
