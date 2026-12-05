@@ -22,6 +22,8 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>mcp;model-context-protocol;mcp-server;dotnet;csharp;testing;contract-testing;snapshot;lint;ai-agents</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- The packed version the framework smoke tests under tests/SmokeTests restore, so it always matches the version just packed to artifacts/. -->
+    <McpProbePackedVersion>$(VersionPrefix)-$(VersionSuffix)</McpProbePackedVersion>
   </PropertyGroup>
 
   <PropertyGroup Label="SourceLink and symbols">

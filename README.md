@@ -486,7 +486,7 @@ A tool's `icons` are stored when the server declares them, and omitted when ther
 - `allOf`, `anyOf` and `oneOf` aren't walked; changes inside them are reported as unclassified keyword changes.
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
 - Snapshots cover the tool surface, including icons. They do not include prompts, resources, resource templates, `_meta`, or the Tasks `execution` field, so a change there is not reported by `diff`.
-- The test suite in this repo uses xUnit v3. The quickstart was also run once by hand with NUnit 4, MSTest 4 and TUnit 1.87 against the packed library; those checks aren't part of CI yet.
+- The test suite in this repo uses xUnit v3. CI also packs the library and runs the quickstart as a smoke test against that package with NUnit 4, MSTest 4 and TUnit, to catch breaks for users of those frameworks.
 
 ## Contributing
 
