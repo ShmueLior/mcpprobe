@@ -65,6 +65,9 @@ public enum ToolSurfaceChangeKind
 
     /// <summary>A tool's icons changed. Presentation only, so this is non-breaking.</summary>
     IconsChanged,
+
+    /// <summary>A tool's `_meta` field changed. Opaque extension data, so this is non-breaking.</summary>
+    MetaChanged,
 }
 
 /// <summary>One difference between a baseline and a current tool surface.</summary>
@@ -117,6 +120,7 @@ public sealed record ToolSurfaceChange(string ToolName, string? Path, ToolSurfac
         ToolSurfaceChangeKind.KeywordChanged => "Other schema change",
         ToolSurfaceChangeKind.ConstraintChanged => "Constraint changed",
         ToolSurfaceChangeKind.IconsChanged => "Icons changed",
+        ToolSurfaceChangeKind.MetaChanged => "Meta changed",
         _ => kind.ToString(),
     };
 }

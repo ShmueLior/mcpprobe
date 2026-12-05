@@ -49,6 +49,7 @@ internal static class MachineReadableOutput
         (ToolSurfaceChangeKind.KeywordChanged, "Unclassified JSON Schema keyword changed"),
         (ToolSurfaceChangeKind.ConstraintChanged, "Schema constraint changed"),
         (ToolSurfaceChangeKind.IconsChanged, "Tool icons changed"),
+        (ToolSurfaceChangeKind.MetaChanged, "Tool `_meta` field changed"),
     ];
 
     public static string LintJson(LintReport report, bool failed)
