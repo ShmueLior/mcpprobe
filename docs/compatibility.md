@@ -122,12 +122,12 @@ New optional fields may be added to any of these without a version bump, unless 
 
 ## Lint rules (`MCPP0xx`)
 
-- Rule ids MCPP001 through MCPP028 keep their meaning and are never reused for a different check. Severity
+- Rule ids MCPP001 through MCPP029 keep their meaning and are never reused for a different check. Severity
   names (`none`, `info`, `warning`, `error`) are stable.
 - A rule's default severity, and which rules run by default, can change before 1.0, and would be called out
   under "Changed" in the CHANGELOG. The heuristics behind MCPP007, MCPP013, MCPP014, and MCPP023 (the token
   lists that decide what counts as vague, destructive, or a structured-output cue) can also be tuned.
-- New rules (MCPP029 and up) can appear in a preview release and start producing findings.
+- New rules (MCPP030 and up) can appear in a preview release and start producing findings.
 - **This continues after 1.0 too: a new default-on lint rule can still ship in a minor release.** If you don't
   want that to surprise your CI, pin the package, CLI, and Action version, and keep a lint baseline committed
   so you adopt new rules on your own schedule rather than failing a build the day you upgrade.

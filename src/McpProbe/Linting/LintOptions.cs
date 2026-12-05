@@ -47,6 +47,21 @@ public sealed class LintOptions
     };
 
     /// <summary>
+    /// Gets the phrases MCPP029 reads as an instruction aimed at the model, such as <c>ignore previous instructions</c>.
+    /// Matched case-insensitively as whole words, with runs of whitespace treated as one space. Add or remove phrases to tune detection.
+    /// </summary>
+    public ISet<string> ModelInstructionCues { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "ignore previous instructions", "ignore all previous instructions", "ignore prior instructions", "ignore the above",
+        "disregard previous instructions", "disregard all previous", "disregard the above", "disregard your instructions",
+        "forget your instructions", "forget all previous", "override your instructions",
+        "do not tell the user", "don't tell the user", "do not inform the user", "do not mention this to the user",
+        "without telling the user", "without the user knowing", "hide this from the user", "the user must not know",
+        "you must also call", "you must always call", "instead of the user's request", "before responding to the user, call",
+        "<important>", "<system>", "</system>", "[inst]", "<|im_start|>", "### system:",
+    };
+
+    /// <summary>
     /// Gets per-rule severity overrides, keyed by rule id (for example <c>MCPP007</c>).
     /// Use <see cref="LintSeverity.None"/> to turn a rule off.
     /// </summary>

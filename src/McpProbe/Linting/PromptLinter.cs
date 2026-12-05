@@ -42,6 +42,8 @@ public static partial class ToolLinter
                         LintTargetKind.Prompt);
                 }
 
+                CheckDescriptionInjection(argument.Description, name, argumentName, LintTargetKind.Prompt, options, findings);
+
                 if (options.VagueParameterNames.Contains(argumentName) && !IsPayloadOfCreateTool(name, prefix: null, argumentName, options))
                 {
                     Add(findings, options, LintRules.VaguePromptArgumentName, name, argumentName,
@@ -89,6 +91,8 @@ public static partial class ToolLinter
                     $"Description is {description.Length} characters (minimum {options.MinToolDescriptionLength}). Say what the prompt does and when to use it."),
                 LintTargetKind.Prompt);
         }
+
+        CheckDescriptionInjection(prompt.Description, name, parameter: null, LintTargetKind.Prompt, options, findings);
     }
 
     private static bool RestatesPromptName(Prompt prompt, string description)
