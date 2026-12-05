@@ -25,8 +25,10 @@ public sealed class ToolSurfaceDiff
     public IEnumerable<ToolSurfaceChange> NonBreakingChanges => Changes.Where(c => !c.IsBreaking);
 
     /// <summary>
-    /// Gets the suggested semver bump for the server: major when there is any breaking change, minor when a tool or an
-    /// optional property was added (and nothing breaking changed), patch for other non-breaking changes, none when unchanged.
+    /// Gets the suggested semver bump for the server: major when there is any breaking change or an unclassified schema
+    /// keyword changed (<see cref="ToolSurfaceChangeKind.KeywordChanged"/>, since McpProbe can't tell whether it's breaking,
+    /// for example a changed <c>anyOf</c>, <c>allOf</c> or <c>oneOf</c>), minor when a tool or an optional property was added
+    /// (and nothing breaking or unclassified changed), patch for other non-breaking changes, none when unchanged.
     /// Before 1.0.0, treat this as advisory: breaking changes are expected during 0.x development.
     /// </summary>
     public SuggestedVersionBump SuggestedVersionBump
@@ -38,7 +40,7 @@ public sealed class ToolSurfaceDiff
                 return SuggestedVersionBump.None;
             }
 
-            if (HasBreakingChanges)
+            if (HasBreakingChanges || Changes.Any(c => c.Kind == ToolSurfaceChangeKind.KeywordChanged))
             {
                 return SuggestedVersionBump.Major;
             }

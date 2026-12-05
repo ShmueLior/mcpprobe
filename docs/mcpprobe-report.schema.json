@@ -80,7 +80,7 @@
         "summary": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["changes", "breaking", "nonBreaking", "suggestedVersionBump"],
+          "required": ["changes", "breaking", "nonBreaking"],
           "properties": {
             "changes": { "type": "integer", "minimum": 0 },
             "breaking": { "type": "integer", "minimum": 0 },

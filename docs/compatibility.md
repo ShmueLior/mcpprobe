@@ -50,7 +50,7 @@ bump may force a matching signature change in McpProbe; that would be called out
 | Exceptions | `McpProbeAssertionException`, `McpProbeSnapshotException` |
 | Snapshot verify | `ToolSnapshot.Verify`/`VerifyAsync`/`GetReceivedPath`/`DefaultFileName`, `McpProbeHost.VerifyToolSnapshotAsync`, `SnapshotOptions` |
 | Snapshot model | `ToolSurface`, `ToolContract`, `ToolContractAnnotations`, `IconContract`. New optional properties may be added. |
-| Diff | `ToolSurfaceComparer.Compare` (including the overload that takes a `toolNameFilters` collection), `ToolSurfaceDiff`, `ToolSurfaceChange`, `ChangeSeverity`. The API shape is settled, but breaking-change *classification* can get more precise over time (see "may still change"). |
+| Diff | `ToolSurfaceComparer.Compare` (including the overload that takes a `toolNameFilters` collection), `ToolSurfaceDiff` (including `.SuggestedVersionBump`), `ToolSurfaceChange`, `ChangeSeverity`, `SuggestedVersionBump`. The API shape is settled, but breaking-change *classification* (and so the suggested bump) can get more precise over time (see "may still change"). `ToolSurfaceDiff.ToJson()`'s `summary.suggestedVersionBump` is a new, optional field in report format 1 (see "Files and machine-readable output" below: new fields are additive and don't bump `formatVersion`). |
 | Lint core options | `LintOptions.Strict`, `FailOn`, `Severities`, `Suppressions`, `Baseline`, `CheckNestedParameters`, `LintResources`, `ToolNameFilters` |
 | Lint results | `LintReport`, `LintFinding`, `LintSeverity`, `LintTargetKind` |
 | Suppressions and baselines | `LintSuppression`, `LintBaseline`, `LintBaselineEntry` |

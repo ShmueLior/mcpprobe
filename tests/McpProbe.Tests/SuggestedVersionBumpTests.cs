@@ -40,6 +40,18 @@ public sealed class SuggestedVersionBumpTests
     }
 
     [Fact]
+    public void UnclassifiedKeywordChange_SuggestsMajor_EvenWithoutABreakingChange()
+    {
+        var diff = Diff(
+            Tool("t", """{"type":"object","properties":{"p":{"type":"string"}}}"""),
+            Tool("t", """{"type":"object","properties":{"p":{"type":"string","anyOf":[{"minLength":1}]}}}"""));
+
+        Assert.Contains(diff.Changes, c => c.Kind == ToolSurfaceChangeKind.KeywordChanged);
+        Assert.False(diff.HasBreakingChanges);
+        Assert.Equal(SuggestedVersionBump.Major, diff.SuggestedVersionBump);
+    }
+
+    [Fact]
     public void RemovedTool_SuggestsMajor()
     {
         var diff = ToolSurfaceComparer.Compare(Surface(Tool("a"), Tool("b")), Surface(Tool("a")));
