@@ -260,6 +260,8 @@ The `mcpprobe` tool is packed for net8.0 and net10.0 (`RollForward=Major`), so a
 
 Exit codes: `0` passed, `1` check failed (breaking change or lint findings), `2` usage or connection error. The server's stderr is printed when it fails to start. `diff` and `lint` also take `--from-file <snapshot>` to check a file without starting a server. To compare two snapshots, use `mcpprobe diff --baseline old.json --from-file new.json`. Run `mcpprobe <command> --help` for every option.
 
+To check only some tools, pass `--tool <pattern>` to `diff` or `lint`. Repeat the flag for more patterns. The pattern is a glob (`*` matches any run of characters, `?` matches one, case-sensitive), the same syntax as `ignore` entries in `mcpprobe.json`. Only tools whose name matches a pattern are linted or compared, and the other tools are left out of the findings and of the HTML, JSON and SARIF output. `diff` applies the filter to both the baseline and the current surface, so a tool outside the filter is never reported as removed or added. If no tool matches, the command prints `No tools matched --tool filter: ...` to stderr and exits `2`, so a typo doesn't look like a clean pass. Without `--tool`, nothing is filtered.
+
 ### JSON and SARIF output
 
 `lint` and `diff` take `--format text|json|sarif` to choose what goes to stdout. The default is `text`, so nothing changes unless you pass the flag. `--format json` writes the [McpProbe report format](docs/mcpprobe-report.schema.json) (format 1): a summary with counts, then the findings or changes. For title and description changes, a diff change also has `before` and `after`. `--format sarif` writes a [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) log.
@@ -383,6 +385,7 @@ Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are 
 | `fail-on` | empty | Lowest lint severity that fails the job: error, warning, info, or none. Leave empty to use failOn from mcpprobe.json, or warning if the file does not set it. |
 | `nested` | `false` | Also lint nested object properties and array items, not just top-level parameters. |
 | `rule` | empty | Lint rule severity overrides, one RULE=severity per line, for example MCPP007=none. |
+| `tool` | empty | Limit diff and lint to tools whose name matches this glob pattern (* and ?, case-sensitive), one pattern per line. Leave empty to check every tool. Requires a CLI that has --tool, which is newer than 0.6.1-preview. |
 | `min-description-length` | empty | Minimum tool description length for MCPP002. Leave empty to use the CLI default (20). |
 | `strict` | `false` | Also run schema-portability lint rules MCPP009-MCPP012 (lint only). Off by default. |
 | `config` | empty | Path to a mcpprobe.json for lint. Leave empty to let lint find one, starting in the working directory and going up to the repository root. Requires a CLI that has --config. |
@@ -455,7 +458,7 @@ steps:
       baseline: mcp-tools.json
 ```
 
-The template needs bash (Git Bash on Windows). It also accepts `strict`, `transport`, `report` (a directory, as in the Action), `config`, `lintBaseline`, `bearerEnv` and `headerEnv`. Do not add those parameters to a pipeline that pins `refs/tags/v0.3.0-preview`; that tag's template does not have them. `config` and `lintBaseline` need `refs/tags/v0.5.0-preview` or later. `bearerEnv` and `headerEnv` need `refs/tags/v0.6.0-preview` or later. Upload is a separate step; the template does not publish an artifact:
+The template needs bash (Git Bash on Windows). It also accepts `strict`, `transport`, `report` (a directory, as in the Action), `config`, `lintBaseline`, `bearerEnv`, `headerEnv` and `tool`. Do not add those parameters to a pipeline that pins `refs/tags/v0.3.0-preview`; that tag's template does not have them. `config` and `lintBaseline` need `refs/tags/v0.5.0-preview` or later. `bearerEnv` and `headerEnv` need `refs/tags/v0.6.0-preview` or later. `tool` needs a release after `refs/tags/v0.6.1-preview`. Upload is a separate step; the template does not publish an artifact:
 
 ```yaml
   - task: PublishPipelineArtifact@1

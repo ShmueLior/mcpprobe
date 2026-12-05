@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format is based on
 - A `CLAUDE.md` documents the build, test and docs rules for this repo.
 - MCPP008: flags a `required` entry with no matching property (for example after a parameter rename that forgot to update `required`). Runs by default, like MCPP001-MCPP007, on `inputSchema` only; with `--nested`, also checks nested objects and array items. `allOf` branches are unioned into the check (following local `$ref`s); `anyOf`/`oneOf` are skipped, since only one branch has to apply. A `required` written alongside a `$ref` is checked against the ref's resolved properties, not dropped.
 - CI now packs the library and runs a quickstart smoke test against that package with NUnit, MSTest and TUnit, so a change that breaks those frameworks fails the build instead of only showing up when someone tries it by hand.
+- A repeatable `--tool <pattern>` flag on `mcpprobe lint` and `mcpprobe diff` limits the run to matching tools (glob, case-sensitive), with a matching `tool` input in the GitHub Action and `tool` parameter in the Azure Pipelines template. A pattern that matches no tool is an error (exit 2).
 
 ### Changed
 
