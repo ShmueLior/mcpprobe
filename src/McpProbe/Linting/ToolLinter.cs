@@ -98,7 +98,11 @@ public static partial class ToolLinter
         var findings = new List<LintFinding>();
         var parameterNames = new List<(string Tool, string Path, string Name)>();
 
-        foreach (var tool in surface.Tools)
+        var tools = options.ToolNameFilters.Count == 0
+            ? surface.Tools
+            : surface.Tools.Where(t => options.ToolNameFilters.Any(pattern => LintSuppression.GlobMatches(pattern, t.Name))).ToList();
+
+        foreach (var tool in tools)
         {
             CheckToolName(tool.Name, options, findings);
             CheckToolDescription(tool, options, findings);
@@ -111,7 +115,7 @@ public static partial class ToolLinter
         }
 
         CheckConsistency(
-            surface.Tools.Select(t => (t.Name, (string?)null, t.Name)),
+            tools.Select(t => (t.Name, (string?)null, t.Name)),
             LintRules.InconsistentToolNaming,
             "Tool",
             options,

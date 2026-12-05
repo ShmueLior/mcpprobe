@@ -143,6 +143,11 @@ internal static class CliApp
         {
             Description = "Also fail (exit 1) on non-breaking changes, so the snapshot is always kept up to date.",
         };
+        var tool = new Option<string[]>("--tool")
+        {
+            Description = "Limit to tools whose name matches this pattern (glob: * and ?, case-sensitive). Repeatable. Filters tools only; prompts and resources are still checked.",
+            AllowMultipleArgumentsPerToken = false,
+        };
 
         var report = BuildReportOption();
         var format = BuildFormatOption();
@@ -152,6 +157,7 @@ internal static class CliApp
         server.AddTo(command);
         command.Options.Add(baseline);
         command.Options.Add(failOnNonBreaking);
+        command.Options.Add(tool);
         command.Options.Add(report);
         command.Options.Add(format);
         command.Options.Add(sarif);
@@ -169,7 +175,16 @@ internal static class CliApp
 
             var expected = ToolSurface.Parse(await File.ReadAllTextAsync(baselinePath, ct).ConfigureAwait(false));
             var current = await server.CaptureAsync(parse, stderr, ct).ConfigureAwait(false);
-            var diff = ToolSurfaceComparer.Compare(expected, current);
+            var patterns = parse.GetValue(tool) ?? [];
+            if (patterns.Length > 0 &&
+                !expected.Tools.Any(t => patterns.Any(p => LintSuppression.GlobMatches(p, t.Name))) &&
+                !current.Tools.Any(t => patterns.Any(p => LintSuppression.GlobMatches(p, t.Name))))
+            {
+                await stderr.WriteLineAsync($"No tools matched --tool filter: {string.Join(", ", patterns)}.").ConfigureAwait(false);
+                return ExitCodes.Error;
+            }
+
+            var diff = ToolSurfaceComparer.Compare(expected, current, patterns.Length > 0 ? patterns : null);
             var failNonBreaking = parse.GetValue(failOnNonBreaking);
             var failed = diff.HasBreakingChanges || (diff.HasChanges && failNonBreaking);
             var artifact = SarifArtifact.Resolve(baselinePath, workingDirectory);
@@ -229,6 +244,11 @@ internal static class CliApp
             Description = "Override a rule's severity, for example --rule MCPP007=none or --rule MCPP003=error. Repeatable.",
             AllowMultipleArgumentsPerToken = false,
         };
+        var tool = new Option<string[]>("--tool")
+        {
+            Description = "Limit to tools whose name matches this pattern (glob: * and ?, case-sensitive). Repeatable. Filters tools only; prompts and resources are still checked.",
+            AllowMultipleArgumentsPerToken = false,
+        };
 
         var nested = new Option<bool>("--nested")
         {
@@ -266,6 +286,7 @@ internal static class CliApp
         command.Options.Add(failOn);
         command.Options.Add(minLength);
         command.Options.Add(rules);
+        command.Options.Add(tool);
         command.Options.Add(nested);
         command.Options.Add(strict);
         command.Options.Add(resources);
@@ -350,7 +371,19 @@ internal static class CliApp
                 options.Severities[parts[0]] = ParseSeverity(parts[1]);
             }
 
+            var toolPatterns = parse.GetValue(tool) ?? [];
+            foreach (var pattern in toolPatterns)
+            {
+                options.ToolNameFilters.Add(pattern);
+            }
+
             var (surface, contracts) = await server.CaptureForLintAsync(parse, stderr, options.LintResources, ct).ConfigureAwait(false);
+            if (toolPatterns.Length > 0 && !surface.Tools.Any(t => toolPatterns.Any(p => LintSuppression.GlobMatches(p, t.Name))))
+            {
+                await stderr.WriteLineAsync($"No tools matched --tool filter: {string.Join(", ", toolPatterns)}.").ConfigureAwait(false);
+                return ExitCodes.Error;
+            }
+
             var lint = contracts is null ? ToolLinter.Lint(surface, options) : ToolLinter.Lint(surface, contracts, options);
             var artifact = SarifArtifact.Resolve(server.FromFilePath(parse), workingDirectory);
             var sarifText = outputFormat == "sarif" || sarifPath is not null ? lint.ToSarif(artifact) : string.Empty;

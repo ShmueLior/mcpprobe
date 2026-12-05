@@ -87,6 +87,15 @@ inputs:
     description: Lint rule severity overrides, one RULE=severity per line, for example MCPP007=none.
     required: false
     default: ''
+  tool:
+    description: >-
+      Limit diff and lint to tools whose name matches this glob pattern (* and
+      ?, case-sensitive). One pattern per line. Off by default, so existing
+      workflows do not change. Filters tools only; prompts and resources are
+      still checked. Requires a CLI that has --tool, which is newer than
+      0.6.1-preview.
+    required: false
+    default: ''
   min-description-length:
     description: Minimum tool description length for MCPP002. Leave empty to use the CLI default (20).
     required: false
@@ -175,6 +184,7 @@ runs:
         MCPPROBE_FAIL_ON: ${{ inputs.fail-on }}
         MCPPROBE_NESTED: ${{ inputs.nested }}
         MCPPROBE_RULE: ${{ inputs.rule }}
+        MCPPROBE_TOOL: ${{ inputs.tool }}
         MCPPROBE_MIN_DESCRIPTION_LENGTH: ${{ inputs.min-description-length }}
         MCPPROBE_STRICT: ${{ inputs.strict }}
         MCPPROBE_CONFIG: ${{ inputs.config }}

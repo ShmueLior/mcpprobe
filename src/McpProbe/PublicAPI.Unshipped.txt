@@ -148,6 +148,7 @@ McpProbe.Linting.LintOptions.Strict.get -> bool
 McpProbe.Linting.LintOptions.Strict.set -> void
 McpProbe.Linting.LintOptions.StructuredOutputCues.get -> System.Collections.Generic.ISet<string!>!
 McpProbe.Linting.LintOptions.Suppressions.get -> System.Collections.Generic.IList<McpProbe.Linting.LintSuppression!>!
+McpProbe.Linting.LintOptions.ToolNameFilters.get -> System.Collections.Generic.IList<string!>!
 McpProbe.Linting.LintOptions.VagueParameterNames.get -> System.Collections.Generic.ISet<string!>!
 McpProbe.Linting.LintReport
 McpProbe.Linting.LintReport.BaselinedFindings.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Linting.LintFinding!>!
@@ -397,6 +398,7 @@ static McpProbe.Snapshots.ToolSurface.Parse(string! json) -> McpProbe.Snapshots.
 static McpProbe.Snapshots.ToolSurfaceChange.operator !=(McpProbe.Snapshots.ToolSurfaceChange? left, McpProbe.Snapshots.ToolSurfaceChange? right) -> bool
 static McpProbe.Snapshots.ToolSurfaceChange.operator ==(McpProbe.Snapshots.ToolSurfaceChange? left, McpProbe.Snapshots.ToolSurfaceChange? right) -> bool
 static McpProbe.Snapshots.ToolSurfaceComparer.Compare(McpProbe.Snapshots.ToolSurface! baseline, McpProbe.Snapshots.ToolSurface! current) -> McpProbe.Snapshots.ToolSurfaceDiff!
+static McpProbe.Snapshots.ToolSurfaceComparer.Compare(McpProbe.Snapshots.ToolSurface! baseline, McpProbe.Snapshots.ToolSurface! current, System.Collections.Generic.IReadOnlyCollection<string!>? toolNameFilters) -> McpProbe.Snapshots.ToolSurfaceDiff!
 static readonly McpProbe.Linting.LintRules.BooleanSchema -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.DescriptionRestatesName -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.DestructiveHintMismatch -> McpProbe.Linting.LintRule!

@@ -257,4 +257,67 @@ public sealed class ToolSurfaceComparerTests
         Assert.Throws<ArgumentNullException>(() => ToolSurfaceComparer.Compare(null!, Surface()));
         Assert.Throws<ArgumentNullException>(() => ToolSurfaceComparer.Compare(Surface(), null!));
     }
+
+    [Fact]
+    public void ToolNameFilter_HidesABaselineOnlyToolFromBeingReportedAsRemoved()
+    {
+        var diff = ToolSurfaceComparer.Compare(Surface(Tool("keep"), Tool("gone")), Surface(Tool("keep")), toolNameFilters: ["keep"]);
+
+        Assert.False(diff.HasChanges);
+        Assert.Empty(diff.Changes);
+    }
+
+    [Fact]
+    public void ToolNameFilter_HidesACurrentOnlyToolFromBeingReportedAsAdded()
+    {
+        var diff = ToolSurfaceComparer.Compare(Surface(Tool("keep")), Surface(Tool("keep"), Tool("added")), toolNameFilters: ["keep"]);
+
+        Assert.False(diff.HasChanges);
+        Assert.Empty(diff.Changes);
+    }
+
+    [Fact]
+    public void ToolNameFilter_StillDetectsBreakingAndNonBreakingChangesOnAMatchingTool()
+    {
+        var before = Surface(Tool("keep", CityRequired), Tool("ignored"));
+        var after = Surface(Tool("keep", """{"type":"object"}"""), Tool("ignored", "{\"type\":\"object\",\"properties\":{\"x\":{}}}"));
+
+        var diff = ToolSurfaceComparer.Compare(before, after, toolNameFilters: ["keep"]);
+
+        var change = Single(diff);
+        Assert.Equal((ToolSurfaceChangeKind.PropertyRemoved, ChangeSeverity.Breaking), (change.Kind, change.Severity));
+        Assert.Equal("keep", change.ToolName);
+    }
+
+    [Fact]
+    public void ToolNameFilter_MultiplePatterns_EachContributeMatchingTools()
+    {
+        var before = Surface(Tool("get_old"), Tool("search_old"), Tool("delete_old"));
+        var after = Surface(Tool("get_new"), Tool("search_new"), Tool("delete_old"));
+
+        var diff = ToolSurfaceComparer.Compare(before, after, toolNameFilters: ["get_*", "search_*"]);
+
+        Assert.Equal(
+            [
+                (ToolSurfaceChangeKind.ToolAdded, "get_new"),
+                (ToolSurfaceChangeKind.ToolRemoved, "get_old"),
+                (ToolSurfaceChangeKind.ToolAdded, "search_new"),
+                (ToolSurfaceChangeKind.ToolRemoved, "search_old"),
+            ],
+            diff.Changes.Select(c => (c.Kind, c.ToolName)).OrderBy(c => c.Item2, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ToolNameFilter_NullOrEmpty_BehavesLikeTheTwoArgOverload()
+    {
+        var before = Surface(Tool("old"));
+        var after = Surface(Tool("new"));
+
+        var withNull = ToolSurfaceComparer.Compare(before, after, toolNameFilters: null);
+        var withEmpty = ToolSurfaceComparer.Compare(before, after, toolNameFilters: []);
+        var twoArg = ToolSurfaceComparer.Compare(before, after);
+
+        Assert.Equal(twoArg.ToReport(), withNull.ToReport());
+        Assert.Equal(twoArg.ToReport(), withEmpty.ToReport());
+    }
 }

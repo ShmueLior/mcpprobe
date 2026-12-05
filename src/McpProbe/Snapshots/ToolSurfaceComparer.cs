@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using McpProbe.Internal;
+using McpProbe.Linting;
 
 namespace McpProbe.Snapshots;
 
@@ -28,6 +29,9 @@ namespace McpProbe.Snapshots;
 /// <para>
 /// When both sides give <c>additionalProperties</c> (or <c>unevaluatedProperties</c>, <c>additionalItems</c>, <c>unevaluatedItems</c>)
 /// as a schema, the two schemas are compared at a path such as <c>input.meta[additionalProperties]</c>.
+/// </para>
+/// <para>
+/// With a tool-name filter, a baseline tool outside the filter is never reported as removed, and a current tool outside the filter is never reported as added.
 /// </para>
 /// </remarks>
 public static class ToolSurfaceComparer
@@ -57,16 +61,30 @@ public static class ToolSurfaceComparer
     /// <param name="baseline">The committed (expected) surface.</param>
     /// <param name="current">The surface the server exposes now.</param>
     /// <returns>The classified changes.</returns>
-    public static ToolSurfaceDiff Compare(ToolSurface baseline, ToolSurface current)
+    public static ToolSurfaceDiff Compare(ToolSurface baseline, ToolSurface current) =>
+        Compare(baseline, current, toolNameFilters: null);
+
+    /// <summary>Compares a baseline surface with the current one, optionally limited to tools whose name matches a filter.</summary>
+    /// <param name="baseline">The committed (expected) surface.</param>
+    /// <param name="current">The surface the server exposes now.</param>
+    /// <param name="toolNameFilters">
+    /// Glob patterns (<c>*</c> and <c>?</c>, case-sensitive) that limit the comparison to tools whose name matches at least one
+    /// pattern, on both <paramref name="baseline"/> and <paramref name="current"/>. Null or empty (the default) compares every tool.
+    /// </param>
+    /// <returns>The classified changes.</returns>
+    public static ToolSurfaceDiff Compare(ToolSurface baseline, ToolSurface current, IReadOnlyCollection<string>? toolNameFilters)
     {
         ArgumentNullException.ThrowIfNull(baseline);
         ArgumentNullException.ThrowIfNull(current);
 
-        var changes = new List<ToolSurfaceChange>();
-        var oldTools = baseline.Tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
-        var newTools = current.Tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+        var baselineTools = Filter(baseline.Tools, toolNameFilters);
+        var currentTools = Filter(current.Tools, toolNameFilters);
 
-        foreach (var old in baseline.Tools)
+        var changes = new List<ToolSurfaceChange>();
+        var oldTools = baselineTools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+        var newTools = currentTools.ToDictionary(t => t.Name, StringComparer.Ordinal);
+
+        foreach (var old in baselineTools)
         {
             if (!newTools.TryGetValue(old.Name, out var cur))
             {
@@ -77,7 +95,7 @@ public static class ToolSurfaceComparer
             CompareTool(old, cur, changes);
         }
 
-        foreach (var cur in current.Tools)
+        foreach (var cur in currentTools)
         {
             if (!oldTools.ContainsKey(cur.Name))
             {
@@ -93,6 +111,11 @@ public static class ToolSurfaceComparer
             .ToList();
         return new ToolSurfaceDiff(ordered);
     }
+
+    private static IReadOnlyList<ToolContract> Filter(IReadOnlyList<ToolContract> tools, IReadOnlyCollection<string>? patterns) =>
+        patterns is null || patterns.Count == 0
+            ? tools
+            : tools.Where(t => patterns.Any(pattern => LintSuppression.GlobMatches(pattern, t.Name))).ToList();
 
     private static void CompareTool(ToolContract old, ToolContract cur, List<ToolSurfaceChange> changes)
     {

@@ -69,6 +69,9 @@ parameters:
 - name: rule
   type: string
   default: ''
+- name: tool
+  type: string
+  default: ''
 - name: minDescriptionLength
   type: string
   default: ''
@@ -141,6 +144,7 @@ steps:
     MCPPROBE_FAIL_ON: ${{ parameters.failOn }}
     MCPPROBE_NESTED: ${{ parameters.nested }}
     MCPPROBE_RULE: ${{ parameters.rule }}
+    MCPPROBE_TOOL: ${{ parameters.tool }}
     MCPPROBE_MIN_DESCRIPTION_LENGTH: ${{ parameters.minDescriptionLength }}
     MCPPROBE_STRICT: ${{ parameters.strict }}
     MCPPROBE_CONFIG: ${{ parameters.config }}
