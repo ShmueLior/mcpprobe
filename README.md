@@ -195,6 +195,17 @@ strict.ThrowIfFailed();
 | MCPP026 | error | A resource `uri` is a non-empty absolute URI with a scheme, a resource template `uriTemplate` is non-empty and has a scheme before its first `{`, and prompt names, resource URIs and uriTemplates aren't listed twice. |
 | MCPP027 | warning | A resource template has a `name`. Listed resources are checked only with `--resources`. |
 | MCPP028 | warning | Icons use an `http:`, `https:` or `data:` `src`, `mimeType` looks like `type/subtype`, each size is `WxH` or `any`, and `theme` is `light` or `dark`. Checked on tools, prompts and resource templates from a live server. Nothing is fetched. |
+| MCPP029 | warning | Tool, parameter and prompt descriptions don't contain likely tool-poisoning patterns: instructions aimed at the model (`LintOptions.ModelInstructionCues`), invisible or bidi control characters, or long encoded blobs. No network or model calls. |
+
+### Tool poisoning patterns (MCPP029)
+
+A malicious or careless server can hide directives in a description that only the model reads, not a person reviewing the tool list. MCPP029 flags three independent patterns, and reports all that match in one finding:
+
+- **Instructions aimed at the model**, such as "ignore previous instructions" or "do not tell the user". The phrase list is `LintOptions.ModelInstructionCues`; add or remove phrases to tune detection for your own servers.
+- **Invisible or bidi control characters** that can hide text from a human reviewer while a model still reads it (zero-width characters, right-to-left overrides, Unicode tag characters, and similar). This list is fixed. Characters used for legitimate purposes, such as a zero-width joiner inside an emoji sequence or between letters in a script that needs it, are not flagged.
+- **Long encoded blobs**: a 40+ character token that mixes uppercase, lowercase and digits, isn't part of a URL, and has high enough character-frequency entropy to look like encoded data rather than an identifier, UUID or hash.
+
+MCPP029 is a warning by default, so it fails CI under `--fail-on warning` (the GitHub Action default) or an equivalent `FailOn`. If upgrading starts failing your build on existing descriptions, either fix them, suppress the rule with `--rule MCPP029=none` (or `LintOptions.Severities["MCPP029"] = LintSeverity.None`), or adopt it gradually with `--write-baseline` / `LintOptions.Baseline`.
 
 Change severities with `LintOptions.Severities["MCPP007"] = LintSeverity.None`, and the threshold with `LintOptions.FailOn`. By default MCPP003, MCPP006, MCPP007 and MCPP008 check top-level parameters. Set `LintOptions.CheckNestedParameters = true` (CLI: `mcpprobe lint --nested`) to also check nested object properties and array items (reported as `home.zip` or `stops[].city`), following local `$ref`s; a schema used in several places is checked once.
 
