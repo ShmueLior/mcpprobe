@@ -132,6 +132,7 @@ public static class ToolSurfaceComparer
 
         CompareAnnotations(tool, old.Annotations, cur.Annotations, changes);
         CompareIcons(tool, old.Icons, cur.Icons, changes);
+        CompareMeta(tool, old.Meta, cur.Meta, changes);
 
         var context = new Context(tool, changes);
         CompareRoot(context, Side.Input, JsonSchemaReader.FromElement(old.InputSchema), JsonSchemaReader.FromElement(cur.InputSchema));
@@ -642,6 +643,23 @@ public static class ToolSurfaceComparer
             ToolSurfaceChangeKind.IconsChanged,
             ChangeSeverity.NonBreaking,
             $"Icons changed from {FormatIcons(old)} to {FormatIcons(cur)}."));
+    }
+
+    private static void CompareMeta(string tool, JsonElement? old, JsonElement? cur, List<ToolSurfaceChange> changes)
+    {
+        var oldNode = old is { } o ? JsonSchemaReader.FromElement(o) : null;
+        var curNode = cur is { } c ? JsonSchemaReader.FromElement(c) : null;
+        if (old.HasValue == cur.HasValue && JsonNode.DeepEquals(oldNode, curNode))
+        {
+            return;
+        }
+
+        changes.Add(new(
+            tool,
+            null,
+            ToolSurfaceChangeKind.MetaChanged,
+            ChangeSeverity.NonBreaking,
+            $"Meta changed from {Preview(old.HasValue, oldNode)} to {Preview(cur.HasValue, curNode)}."));
     }
 
     private static string FormatIcons(IReadOnlyList<IconContract>? icons)

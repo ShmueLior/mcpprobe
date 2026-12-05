@@ -50,7 +50,8 @@ public sealed class ToolSurface
                 CanonicalElement(tool.InputSchema) ?? EmptyObjectSchema(),
                 tool.OutputSchema is { } output ? CanonicalElement(output) : null,
                 annotations,
-                CopyIcons(tool.Icons)));
+                CopyIcons(tool.Icons),
+                CanonicalMeta(tool.Meta)));
         }
 
         return Create(contracts);
@@ -130,7 +131,7 @@ public sealed class ToolSurface
                 annotations = new ToolContractAnnotations(ReadBool(a, "readOnlyHint"), ReadBool(a, "destructiveHint"), ReadBool(a, "idempotentHint"), ReadBool(a, "openWorldHint"));
             }
 
-            contracts.Add(new ToolContract(name, JsonSchemaReader.GetString(tool, "title"), JsonSchemaReader.GetString(tool, "description"), input, output, annotations, ReadIcons(tool)));
+            contracts.Add(new ToolContract(name, JsonSchemaReader.GetString(tool, "title"), JsonSchemaReader.GetString(tool, "description"), input, output, annotations, ReadIcons(tool), ReadMeta(tool)));
         }
 
         try
@@ -182,6 +183,11 @@ public sealed class ToolSurface
                 node["icons"] = WriteIcons(icons);
             }
 
+            if (tool.Meta is { } meta)
+            {
+                node["_meta"] = JsonSchemaReader.FromElement(meta);
+            }
+
             tools.Add(node);
         }
 
@@ -211,6 +217,17 @@ public sealed class ToolSurface
 
     private static JsonElement? CanonicalElement(JsonElement element) =>
         JsonSchemaReader.Canonicalize(JsonSchemaReader.FromElement(element)) is { } node ? ToElement(node) : null;
+
+    // An empty `_meta` object carries no information, so it's treated the same as an absent one (matches icons' empty-list-is-null behavior).
+    private static JsonElement? CanonicalMeta(JsonObject? meta)
+    {
+        if (meta is null || meta.Count == 0)
+        {
+            return null;
+        }
+
+        return JsonSchemaReader.Canonicalize(meta) is { } node ? ToElement(node) : null;
+    }
 
     private static JsonElement ToElement(JsonNode node)
     {
@@ -279,6 +296,21 @@ public sealed class ToolSurface
         }
 
         return icons;
+    }
+
+    private static JsonElement? ReadMeta(JsonObject tool)
+    {
+        if (!tool.ContainsKey("_meta"))
+        {
+            return null;
+        }
+
+        if (tool["_meta"] is not JsonObject meta)
+        {
+            throw new FormatException("The '_meta' field of a tool must be an object.");
+        }
+
+        return CanonicalMeta(meta);
     }
 
     private static string? ReadOptionalString(JsonObject obj, string name)
