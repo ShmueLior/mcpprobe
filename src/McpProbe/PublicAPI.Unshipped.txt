@@ -364,12 +364,18 @@ McpProbe.Snapshots.ToolSurfaceChangeKind.ToolAdded = 0 -> McpProbe.Snapshots.Too
 McpProbe.Snapshots.ToolSurfaceChangeKind.ToolRemoved = 1 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.TypeChanged = 9 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceComparer
+McpProbe.Snapshots.SuggestedVersionBump
+McpProbe.Snapshots.SuggestedVersionBump.Major = 3 -> McpProbe.Snapshots.SuggestedVersionBump
+McpProbe.Snapshots.SuggestedVersionBump.Minor = 2 -> McpProbe.Snapshots.SuggestedVersionBump
+McpProbe.Snapshots.SuggestedVersionBump.None = 0 -> McpProbe.Snapshots.SuggestedVersionBump
+McpProbe.Snapshots.SuggestedVersionBump.Patch = 1 -> McpProbe.Snapshots.SuggestedVersionBump
 McpProbe.Snapshots.ToolSurfaceDiff
 McpProbe.Snapshots.ToolSurfaceDiff.BreakingChanges.get -> System.Collections.Generic.IEnumerable<McpProbe.Snapshots.ToolSurfaceChange!>!
 McpProbe.Snapshots.ToolSurfaceDiff.Changes.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Snapshots.ToolSurfaceChange!>!
 McpProbe.Snapshots.ToolSurfaceDiff.HasBreakingChanges.get -> bool
 McpProbe.Snapshots.ToolSurfaceDiff.HasChanges.get -> bool
 McpProbe.Snapshots.ToolSurfaceDiff.NonBreakingChanges.get -> System.Collections.Generic.IEnumerable<McpProbe.Snapshots.ToolSurfaceChange!>!
+McpProbe.Snapshots.ToolSurfaceDiff.SuggestedVersionBump.get -> McpProbe.Snapshots.SuggestedVersionBump
 McpProbe.Snapshots.ToolSurfaceDiff.ToHtml() -> string!
 McpProbe.Snapshots.ToolSurfaceDiff.ToJson(bool failOnNonBreakingChanges = false) -> string!
 McpProbe.Snapshots.ToolSurfaceDiff.ToReport() -> string!

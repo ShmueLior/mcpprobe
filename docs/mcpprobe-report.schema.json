@@ -84,7 +84,8 @@
           "properties": {
             "changes": { "type": "integer", "minimum": 0 },
             "breaking": { "type": "integer", "minimum": 0 },
-            "nonBreaking": { "type": "integer", "minimum": 0 }
+            "nonBreaking": { "type": "integer", "minimum": 0 },
+            "suggestedVersionBump": { "description": "A suggested semver bump based on this diff.", "enum": ["none", "patch", "minor", "major"] }
           }
         },
         "changes": {
