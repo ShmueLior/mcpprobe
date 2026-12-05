@@ -180,7 +180,7 @@ The README's [Limitations](https://github.com/ShmueLior/mcpprobe/blob/main/READM
   non-breaking change to review by hand. (Lint's MCPP008 is different: it unions `allOf` branches when
   checking `required` against `properties`.)
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
-- Snapshots cover the tool surface only, including icons, not prompts, resources, resource templates, `_meta`,
+- Snapshots cover the tool surface only, including icons and `_meta`, not prompts, resources, resource templates,
   or the Tasks `execution` field.
 - `--from-file` lints the tools in that snapshot only: no prompts, no resources, no MCPP028 icon checks.
 - There is no WebSocket transport.

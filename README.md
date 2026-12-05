@@ -499,13 +499,15 @@ Tools are sorted by name and JSON keys are sorted, so diffs stay small. Comparis
 
 A tool's `icons` are stored when the server declares them, and omitted when there are none, so an existing snapshot without icons stays the same. Icon changes are non-breaking. A `data:` icon is stored as declared, so a large embedded icon makes the snapshot large.
 
+A tool's `_meta` field is stored when the server declares it, and omitted when there is none. `_meta` changes are non-breaking: it's opaque, server-defined extension data with no fixed meaning McpProbe can check.
+
 ## Limitations
 
 - For what's expected to stay stable going into 1.0 versus what may still change, see [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md).
 - Only local `$ref`s are followed. Remote refs, `$anchor`/`$id` refs and `$dynamicRef` are compared as plain keywords, and so is `$defs` when such a ref is present.
 - `allOf`, `anyOf` and `oneOf` aren't walked; changes inside them are reported as unclassified keyword changes.
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
-- Snapshots cover the tool surface, including icons. They do not include prompts, resources, resource templates, `_meta`, or the Tasks `execution` field, so a change there is not reported by `diff`.
+- Snapshots cover the tool surface, including icons and `_meta`. They do not include prompts, resources, resource templates, or the Tasks `execution` field, so a change there is not reported by `diff`.
 - The test suite in this repo uses xUnit v3. CI also packs the library and runs the quickstart as a smoke test against that package with NUnit 4, MSTest 4 and TUnit, to catch breaks for users of those frameworks.
 
 ## Contributing

@@ -262,6 +262,7 @@ McpProbe.Snapshots.ToolContract.Annotations.get -> McpProbe.Snapshots.ToolContra
 McpProbe.Snapshots.ToolContract.Description.get -> string?
 McpProbe.Snapshots.ToolContract.Icons.get -> System.Collections.Generic.IReadOnlyList<McpProbe.Snapshots.IconContract!>?
 McpProbe.Snapshots.ToolContract.InputSchema.get -> System.Text.Json.JsonElement
+McpProbe.Snapshots.ToolContract.Meta.get -> System.Text.Json.JsonElement?
 McpProbe.Snapshots.ToolContract.Name.get -> string!
 McpProbe.Snapshots.ToolContract.OutputSchema.get -> System.Text.Json.JsonElement?
 McpProbe.Snapshots.ToolContract.Title.get -> string?
@@ -309,6 +310,7 @@ McpProbe.Snapshots.ToolSurfaceChangeKind.BecameRequired = 7 -> McpProbe.Snapshot
 McpProbe.Snapshots.ToolSurfaceChangeKind.ConstraintChanged = 14 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.DescriptionChanged = 3 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.IconsChanged = 15 -> McpProbe.Snapshots.ToolSurfaceChangeKind
+McpProbe.Snapshots.ToolSurfaceChangeKind.MetaChanged = 16 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.EnumChanged = 10 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.KeywordChanged = 13 -> McpProbe.Snapshots.ToolSurfaceChangeKind
 McpProbe.Snapshots.ToolSurfaceChangeKind.OutputSchemaAdded = 11 -> McpProbe.Snapshots.ToolSurfaceChangeKind

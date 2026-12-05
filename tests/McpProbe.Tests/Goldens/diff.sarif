@@ -265,6 +265,22 @@
                   "tools"
                 ]
               }
+            },
+            {
+              "id": "meta-changed",
+              "name": "meta-changed",
+              "shortDescription": {
+                "text": "Tool `_meta` field changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
             }
           ]
         }

@@ -7,7 +7,7 @@ namespace McpProbe.Snapshots;
 /// </summary>
 public sealed class ToolContract
 {
-    internal ToolContract(string name, string? title, string? description, JsonElement inputSchema, JsonElement? outputSchema, ToolContractAnnotations? annotations, IReadOnlyList<IconContract>? icons = null)
+    internal ToolContract(string name, string? title, string? description, JsonElement inputSchema, JsonElement? outputSchema, ToolContractAnnotations? annotations, IReadOnlyList<IconContract>? icons = null, JsonElement? meta = null)
     {
         Name = name;
         Title = title;
@@ -16,6 +16,7 @@ public sealed class ToolContract
         OutputSchema = outputSchema;
         Annotations = annotations;
         Icons = icons is { Count: > 0 } ? icons : null;
+        Meta = meta;
     }
 
     /// <summary>Gets the tool name.</summary>
@@ -38,6 +39,9 @@ public sealed class ToolContract
 
     /// <summary>Gets the icons, in server order, if the tool declares any.</summary>
     public IReadOnlyList<IconContract>? Icons { get; }
+
+    /// <summary>Gets the tool's `_meta` field, if it declares one.</summary>
+    public JsonElement? Meta { get; }
 }
 
 /// <summary>
