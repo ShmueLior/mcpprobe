@@ -16,7 +16,8 @@ public sealed class ToolSurfaceComparerTests
 
         Assert.False(diff.HasChanges);
         Assert.False(diff.HasBreakingChanges);
-        Assert.Equal("Tool surface unchanged.", diff.ToReport());
+        Assert.Equal(SuggestedVersionBump.None, diff.SuggestedVersionBump);
+        Assert.Equal("Tool surface unchanged. Suggested version bump: none.", diff.ToReport());
     }
 
     [Fact]
@@ -227,6 +228,7 @@ public sealed class ToolSurfaceComparerTests
         Assert.Equal(
             """
             Tool surface changed: 2 breaking, 1 non-breaking.
+            Suggested version bump: major.
 
             Breaking:
               - a_tool: Tool was removed.

@@ -24,19 +24,45 @@ public sealed class ToolSurfaceDiff
     /// <summary>Gets the non-breaking changes.</summary>
     public IEnumerable<ToolSurfaceChange> NonBreakingChanges => Changes.Where(c => !c.IsBreaking);
 
+    /// <summary>
+    /// Gets the suggested semver bump for the server: major when there is any breaking change, minor when a tool or an
+    /// optional property was added (and nothing breaking changed), patch for other non-breaking changes, none when unchanged.
+    /// Before 1.0.0, treat this as advisory: breaking changes are expected during 0.x development.
+    /// </summary>
+    public SuggestedVersionBump SuggestedVersionBump
+    {
+        get
+        {
+            if (!HasChanges)
+            {
+                return SuggestedVersionBump.None;
+            }
+
+            if (HasBreakingChanges)
+            {
+                return SuggestedVersionBump.Major;
+            }
+
+            return Changes.Any(c => c.Kind is ToolSurfaceChangeKind.ToolAdded or ToolSurfaceChangeKind.PropertyAdded)
+                ? SuggestedVersionBump.Minor
+                : SuggestedVersionBump.Patch;
+        }
+    }
+
     /// <summary>Formats the changes as a short plain-text report.</summary>
     /// <returns>The report, or a one-line "no changes" message.</returns>
     public string ToReport()
     {
         if (!HasChanges)
         {
-            return "Tool surface unchanged.";
+            return "Tool surface unchanged. Suggested version bump: none.";
         }
 
         var breaking = BreakingChanges.ToList();
         var nonBreaking = NonBreakingChanges.ToList();
         var sb = new StringBuilder();
         sb.Append(Summary(breaking.Count, nonBreaking.Count)).Append('\n');
+        sb.Append("Suggested version bump: ").Append(BumpLabel(SuggestedVersionBump)).Append('.').Append('\n');
 
         if (breaking.Count > 0)
         {
@@ -96,7 +122,8 @@ public sealed class ToolSurfaceDiff
             "McpProbe diff report",
             HasBreakingChanges ? "fail" : HasChanges ? "note" : "pass",
             HasBreakingChanges ? "Breaking changes" : HasChanges ? "Non-breaking changes only" : "Unchanged",
-            HasChanges ? Summary(BreakingChanges.Count(), NonBreakingChanges.Count()) : "Tool surface unchanged.",
+            (HasChanges ? Summary(BreakingChanges.Count(), NonBreakingChanges.Count()) : "Tool surface unchanged.") +
+                $" Suggested version bump: {BumpLabel(SuggestedVersionBump)}.",
             counts,
             ["Impact", "Kind", "Tool", "Path", "Message"],
             groups);
@@ -137,6 +164,15 @@ public sealed class ToolSurfaceDiff
 
     private static string Summary(int breaking, int nonBreaking) => string.Create(CultureInfo.InvariantCulture,
         $"Tool surface changed: {breaking} breaking, {nonBreaking} non-breaking.");
+
+    internal static string BumpLabel(SuggestedVersionBump bump) => bump switch
+    {
+        SuggestedVersionBump.None => "none",
+        SuggestedVersionBump.Patch => "patch",
+        SuggestedVersionBump.Minor => "minor",
+        SuggestedVersionBump.Major => "major",
+        _ => bump.ToString(),
+    };
 
     /// <inheritdoc />
     public override string ToString() => ToReport();

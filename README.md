@@ -282,6 +282,8 @@ To check only some tools, pass `--tool <pattern>` to `diff` or `lint`. Repeat th
 
 `lint` and `diff` take `--format text|json|sarif` to choose what goes to stdout. The default is `text`, so nothing changes unless you pass the flag. `--format json` writes the [McpProbe report format](docs/mcpprobe-report.schema.json) (format 1): a summary with counts, then the findings or changes. For title and description changes, a diff change also has `before` and `after`. `--format sarif` writes a [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) log.
 
+`diff` also suggests a semver bump: `major` when there's any breaking change, `minor` when a tool or an optional property was added (and nothing breaking changed), `patch` for other non-breaking changes such as a description edit, `none` when the tool surface is unchanged. It's in the text report, in `summary.suggestedVersionBump` in the JSON, and in the HTML summary; SARIF is unchanged. It's based only on the tool surface, not your server's actual package version, so it's a suggestion to check, not a value to script against blindly. Before `1.0.0`, treat it as advisory: breaking changes are expected during `0.x` development.
+
 `--sarif <file>` is the SARIF version of `--report`: it writes the SARIF file and leaves stdout and the exit code alone. You can combine it with `--format` and `--report`. Like `--report`, nothing is written on a usage or connection error (exit `2`).
 
 ```bash
@@ -307,7 +309,7 @@ To send the file to GitHub code scanning, upload it in your own workflow (the Mc
 
 One limitation: GitHub shows PR annotations only for alerts whose file lines changed in that PR. A finding on a live server, or a tool-surface change whose `mcp-tools.json` line didn't move, still shows up in the repository's code scanning alerts, but it may not annotate the PR diff. The text output in the job summary and the HTML report stay the best view of a PR.
 
-In code, use `LintReport.ToJson()`, `LintReport.ToSarif(artifactUri)`, `ToolSurfaceDiff.ToJson(failOnNonBreakingChanges)` and `ToolSurfaceDiff.ToSarif(artifactUri)`.
+In code, use `LintReport.ToJson()`, `LintReport.ToSarif(artifactUri)`, `ToolSurfaceDiff.ToJson(failOnNonBreakingChanges)` and `ToolSurfaceDiff.ToSarif(artifactUri)`. `ToolSurfaceDiff.SuggestedVersionBump` gives the same suggestion as a `SuggestedVersionBump` enum (`None`, `Patch`, `Minor`, `Major`).
 
 ### HTML report
 

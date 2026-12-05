@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format is based on
 - A repeatable `--tool <pattern>` flag on `mcpprobe lint` and `mcpprobe diff` limits the run to matching tools (glob, case-sensitive), with a matching `tool` input in the GitHub Action and `tool` parameter in the Azure Pipelines template. A pattern that matches no tool is an error (exit 2).
 - A compatibility page (`docs/compatibility.md`) lists the public library API, CLI commands and flags, file formats, and GitHub Action and Azure Pipelines inputs, and says what is meant to stay stable going into 1.0 and what may still change.
 - Tool snapshots store a tool's `_meta` field when the server declares it. The field is omitted when there is none, and `formatVersion` stays 1, so existing snapshot files stay the same. A change to `_meta` is `MetaChanged` and non-breaking, since it's opaque, server-defined extension data. This covers `_meta` only; the Tasks `execution` field is not yet captured because the pinned MCP C# SDK doesn't expose it.
+- `mcpprobe diff` suggests a semver bump (`SuggestedVersionBump`: `None`, `Patch`, `Minor`, `Major`), based on whether changes are breaking, add a tool or optional property, or are otherwise non-breaking. It's in the text report, in `summary.suggestedVersionBump` in the JSON (format 1, additive), and in the HTML summary; SARIF is unchanged.
 
 ### Changed
 

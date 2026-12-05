@@ -100,6 +100,7 @@ internal static class MachineReadableOutput
             ["changes"] = diff.Changes.Count,
             ["breaking"] = diff.BreakingChanges.Count(),
             ["nonBreaking"] = diff.NonBreakingChanges.Count(),
+            ["suggestedVersionBump"] = ToolSurfaceDiff.BumpLabel(diff.SuggestedVersionBump),
         };
 
         var changes = new JsonArray();

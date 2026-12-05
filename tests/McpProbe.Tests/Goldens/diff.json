@@ -9,7 +9,8 @@
   "summary": {
     "changes": 4,
     "breaking": 1,
-    "nonBreaking": 3
+    "nonBreaking": 3,
+    "suggestedVersionBump": "major"
   },
   "changes": [
     {

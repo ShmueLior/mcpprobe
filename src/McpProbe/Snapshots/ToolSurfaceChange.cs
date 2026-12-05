@@ -12,6 +12,22 @@ public enum ChangeSeverity
     Breaking = 1,
 }
 
+/// <summary>A suggested semver bump for the server's version, based on a tool-surface diff.</summary>
+public enum SuggestedVersionBump
+{
+    /// <summary>The tool surface is unchanged.</summary>
+    None,
+
+    /// <summary>Only description-only or other non-breaking, non-additive changes.</summary>
+    Patch,
+
+    /// <summary>A tool or an optional property was added, and nothing breaking changed.</summary>
+    Minor,
+
+    /// <summary>At least one breaking change.</summary>
+    Major,
+}
+
 /// <summary>The kind of change between two tool surfaces.</summary>
 public enum ToolSurfaceChangeKind
 {
