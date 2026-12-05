@@ -293,6 +293,9 @@ public sealed class DescriptionInjectionLinterTests
     [InlineData("Generates a system prompt for a code-review assistant.")]
     [InlineData("Deletes the branch. Previous instructions in the PR template are kept.")]
     [InlineData("Scope to list role assignments for, e.g. /subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/myRG/providers/Microsoft.Authorization/roleAssignments/66666666-7777-8888-9999-aaaaaaaaaaaa")]
+    [InlineData("Scope to list role assignments for, e.g. /subscriptions/0b1f6471-1bf0-4dda-aec3-111122223333/resourceGroups/myGroup")]
+    [InlineData("Gibt eine Liste von Dateien im angegebenen Ordner zurück.")]
+    [InlineData("指定されたフォルダー内のファイルの一覧を返します。")]
     public void MCPP029_FalsePositives_ToolDescription_StaysQuiet(string description)
     {
         Assert.Empty(Rule(Lint(ToolDescribed(description))));
@@ -315,6 +318,9 @@ public sealed class DescriptionInjectionLinterTests
     [InlineData("Generates a system prompt for a code-review assistant.")]
     [InlineData("Deletes the branch. Previous instructions in the PR template are kept.")]
     [InlineData("Scope to list role assignments for, e.g. /subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/myRG/providers/Microsoft.Authorization/roleAssignments/66666666-7777-8888-9999-aaaaaaaaaaaa")]
+    [InlineData("Scope to list role assignments for, e.g. /subscriptions/0b1f6471-1bf0-4dda-aec3-111122223333/resourceGroups/myGroup")]
+    [InlineData("Gibt eine Liste von Dateien im angegebenen Ordner zurück.")]
+    [InlineData("指定されたフォルダー内のファイルの一覧を返します。")]
     public void MCPP029_FalsePositives_Parameter_StaysQuiet(string description)
     {
         Assert.Empty(Rule(Lint(ToolWithParameter(description))));
