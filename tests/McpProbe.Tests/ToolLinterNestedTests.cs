@@ -111,6 +111,110 @@ public sealed class ToolLinterNestedTests
     }
 
     [Fact]
+    public void MCPP008_ChecksNestedObjectsAndArrayItems()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"type":"object","description":"Home.","properties":{"zip":{"type":"string","description":"Zip."}},"required":["zip","floor"]},
+              "stops":{"type":"array","description":"Stops.","items":{"type":"object","properties":{"city":{"type":"string","description":"City."}},"required":["city","country"]}}}}
+            """);
+
+        Assert.Equal(
+            ["home.floor", "stops[].country"],
+            findings.Where(f => f.RuleId == "MCPP008").Select(f => f.ParameterName!).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void MCPP008_ByDefault_OnlyTopLevelIsChecked()
+    {
+        var schema = """{"type":"object","properties":{"home":{"type":"object","description":"Home.","properties":{"zip":{"type":"string","description":"Zip."}},"required":["floor"]}}}""";
+
+        Assert.DoesNotContain(ToolLinter.Lint([Tool("t", schema, GoodDescription)], new LintOptions()).Findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
+    public void MCPP008_PropertyDefinedThroughLocalRefCountsAsDefined()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","required":["zip"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}}}}}
+            """);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
+    public void MCPP008_RefWithSiblingRequired_NameNotInTheDefStillFlags()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","required":["zip","floor"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}}}}}
+            """);
+
+        var finding = Assert.Single(findings, f => f.RuleId == "MCPP008");
+        Assert.Equal(("home.floor", "Property 'home.floor' is required but not defined in properties."), (finding.ParameterName, finding.Message));
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008" && f.ParameterName == "home.zip");
+    }
+
+    [Fact]
+    public void MCPP008_UnresolvableRefIsSkipped()
+    {
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/missing","required":["zip"]}}}
+            """);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
+    public void MCPP008_RefWithSiblingRequired_UnionsWithTheDefsOwnRequired()
+    {
+        // The def already has its own 'required' (['zip']); the sibling adds 'floor', which isn't defined
+        // anywhere. TryResolveRef's overlay would have dropped the sibling array in favor of the def's own.
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","required":["zip","floor"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}},"required":["zip"]}}}
+            """);
+
+        var finding = Assert.Single(findings, f => f.RuleId == "MCPP008");
+        Assert.Equal("home.floor", finding.ParameterName);
+    }
+
+    [Fact]
+    public void MCPP008_RefWithSiblingRequiredAndSiblingProperty_NoFindingWhenTheSiblingDefinesIt()
+    {
+        // 'floor' is required by the sibling and also defined by the sibling (not by the def), so it must
+        // count: properties are unioned from both sides, the same as required.
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","properties":{"floor":{"type":"string","description":"Floor."}},"required":["zip","floor"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}},"required":["zip"]}}}
+            """);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
+    public void MCPP008_TwoPropertiesShareOneRef_TheSecondsSiblingRequiredIsStillChecked()
+    {
+        // Both 'a' and 'b' resolve to the same def, so only the first one reaches LintProperties' Linted
+        // gate; the second's sibling 'required' must still be checked, not silently dropped.
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "a":{"$ref":"#/$defs/box"},
+              "b":{"$ref":"#/$defs/box","required":["floor"]}},
+             "$defs":{"box":{"type":"object","description":"Box.","properties":{"zip":{"type":"string","description":"Zip."}}}}}
+            """);
+
+        var finding = Assert.Single(findings, f => f.RuleId == "MCPP008");
+        Assert.Equal("b.floor", finding.ParameterName);
+    }
+
+    [Fact]
     public void RulesTurnedOff_DoNotReportNestedFindings()
     {
         var options = new LintOptions { CheckNestedParameters = true };

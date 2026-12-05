@@ -158,6 +158,14 @@ public static partial class ToolLinter
     private static void LintProperties(Walk walk, JsonNode? schema, string? prefix)
     {
         var nested = walk.Options.CheckNestedParameters;
+        var original = schema;
+
+        // Independent of 'nested' and of the Linted gate below: two $ref sites that share one def must each
+        // have their own sibling 'required' checked, even though the def's properties are only walked once.
+        if (original is not null)
+        {
+            CheckRequiredProperties(walk, original, prefix);
+        }
 
         // Follow local refs. Each schema is linted once, at the first path that reaches it, so a type used
         // twice or a recursive type doesn't repeat its findings.
@@ -208,6 +216,115 @@ public static partial class ToolLinter
                 LintProperties(walk, property, path);
             }
         }
+    }
+
+    private const int MaxCompositionDepth = 16;
+
+    // 'schema' is the node as written, before any $ref swap the caller made for its own purposes: a sibling
+    // 'required' next to a $ref describes the same object as the ref's target, so it must be checked against
+    // the ref's resolved properties, not dropped. Runs regardless of CheckNestedParameters.
+    private static void CheckRequiredProperties(Walk walk, JsonNode? schema, string? prefix)
+    {
+        var (tool, options, findings) = (walk.Tool, walk.Options, walk.Findings);
+        if (options.SeverityOf(LintRules.RequiredPropertyNotDefined) == LintSeverity.None)
+        {
+            return;
+        }
+
+        var required = new HashSet<string>(StringComparer.Ordinal);
+        var properties = new HashSet<string>(StringComparer.Ordinal);
+        if (!CollectRequiredAndProperties(schema, walk.Root, required, properties, depth: 0))
+        {
+            return;
+        }
+
+        foreach (var name in required)
+        {
+            if (!properties.Contains(name))
+            {
+                var path = prefix is null ? name : $"{prefix}.{name}";
+                var noun = prefix is null ? "Parameter" : "Property";
+                Add(findings, options, LintRules.RequiredPropertyNotDefined, tool, path,
+                    $"{noun} '{path}' is required but not defined in properties.");
+            }
+        }
+    }
+
+    // Follows a local $ref by unioning the sibling node's own 'required'/'properties'/'allOf' with the
+    // resolved target's (see below; not via TryResolveRef, which only overlays, it doesn't union), and treats
+    // 'allOf' branches as additive: they describe the same instance, so their properties and required names
+    // are unioned (following refs inside a branch too). 'anyOf'/'oneOf' pick between alternatives that can't
+    // be resolved statically, so their presence anywhere in the walk makes the whole check bail out rather
+    // than guess which branch applies; an unresolved $ref bails out for the same reason.
+    private static bool CollectRequiredAndProperties(JsonNode? schema, JsonNode? root, HashSet<string> required, HashSet<string> properties, int depth)
+    {
+        if (depth > MaxCompositionDepth)
+        {
+            return false;
+        }
+
+        if (JsonSchemaReader.GetString(schema, "$ref") is { } reference)
+        {
+            if (!JsonSchemaReader.TryFindTarget(reference, root, out var target))
+            {
+                return false;
+            }
+
+            // TryResolveRef only overlays sibling keys the target doesn't already have, so it can't be used
+            // here: a sibling 'required' or 'properties' next to the $ref must be unioned with the target's
+            // own, not dropped because the target also declares one.
+            if (schema is JsonObject refObj)
+            {
+                required.UnionWith(JsonSchemaReader.GetRequired(refObj));
+                if (JsonSchemaReader.GetProperties(refObj) is { } refProperties)
+                {
+                    foreach (var (name, _) in refProperties)
+                    {
+                        properties.Add(name);
+                    }
+                }
+
+                if (JsonSchemaReader.Get(refObj, "allOf") is JsonArray refAllOf)
+                {
+                    foreach (var branch in refAllOf)
+                    {
+                        if (!CollectRequiredAndProperties(branch, root, required, properties, depth + 1))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            schema = target;
+        }
+
+        if (schema is not JsonObject obj || obj.ContainsKey("anyOf") || obj.ContainsKey("oneOf"))
+        {
+            return false;
+        }
+
+        required.UnionWith(JsonSchemaReader.GetRequired(obj));
+        if (JsonSchemaReader.GetProperties(obj) is { } props)
+        {
+            foreach (var (name, _) in props)
+            {
+                properties.Add(name);
+            }
+        }
+
+        if (JsonSchemaReader.Get(obj, "allOf") is JsonArray allOf)
+        {
+            foreach (var branch in allOf)
+            {
+                if (!CollectRequiredAndProperties(branch, root, required, properties, depth + 1))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     // "value" on set_secret or "data" on publish_events says what it is through the tool name. Top level only.

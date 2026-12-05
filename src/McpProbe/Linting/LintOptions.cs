@@ -62,7 +62,7 @@ public sealed class LintOptions
     public LintSeverity FailOn { get; set; } = LintSeverity.Warning;
 
     /// <summary>
-    /// Gets or sets whether MCPP003, MCPP006 and MCPP007 also check nested object properties and array items
+    /// Gets or sets whether MCPP003, MCPP006, MCPP007 and MCPP008 also check nested object properties and array items
     /// (reported as <c>address.zip</c> or <c>stops[].city</c>), following local <c>$ref</c>s. Defaults to <see langword="false"/>:
     /// only top-level parameters are checked.
     /// </summary>
