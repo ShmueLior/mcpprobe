@@ -42,4 +42,16 @@ public sealed class McpProbeHostOptions
     /// prompts and resources are still covered.
     /// </remarks>
     public bool IncludeServerExceptions { get; set; } = true;
+
+    /// <summary>
+    /// Whether the host installs an <see cref="ElicitationScript"/> as the client's elicitation handler, so tests can
+    /// script answers with <see cref="McpProbeHost.Elicitation"/>. Defaults to <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// When <see langword="true"/>, <see cref="ClientOptions"/> must not already set
+    /// <c>ClientOptions.Handlers.ElicitationHandler</c>; the host throws <see cref="ArgumentException"/> at
+    /// <see cref="McpProbeHost.StartAsync(System.Action{Microsoft.Extensions.DependencyInjection.IMcpServerBuilder}, McpProbeHostOptions?, System.Threading.CancellationToken)"/>
+    /// if it does.
+    /// </remarks>
+    public bool EnableElicitation { get; set; }
 }

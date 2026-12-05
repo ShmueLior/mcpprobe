@@ -85,6 +85,22 @@ Expected the tool call to succeed, but it returned an error: "An error occurred 
 
 The same applies to prompts and resources, which throw on the client. Set `McpProbeHostOptions.IncludeServerExceptions = false` to get the generic text a remote client would see.
 
+### Elicitation
+
+Set `McpProbeHostOptions.EnableElicitation = true` to script the client's answers to server-side elicitation requests (`McpServer.ElicitAsync`), then assert on what the server asked for:
+
+```csharp
+await using var probe = await McpProbeHost.StartAsync(mcp => mcp.WithTools<BookingTools>(), new McpProbeHostOptions { EnableElicitation = true });
+
+probe.Elicitation.Accept(new Dictionary<string, object?> { ["name"] = "Ada" });
+var result = await probe.Client.CallToolAsync("book_table");
+
+McpAssert.That(probe.Elicitation).Elicited().HasMessage("booking").HasField("name", required: true);
+McpAssert.That(result).Succeeded().HasTextContent("Ada");
+```
+
+`Decline()` and `Cancel()` queue the other outcomes, and `RespondWith` queues a callback that builds the `ElicitResult` from the actual request. If the server elicits and no answer is queued, the call throws instead of answering silently. `McpAssert.That(probe.Elicitation).DidNotElicit()` asserts a call never elicited at all.
+
 ## Snapshot workflow
 
 ```csharp

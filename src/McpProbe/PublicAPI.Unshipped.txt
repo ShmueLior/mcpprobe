@@ -1,4 +1,39 @@
 #nullable enable
+McpProbe.Assertions.ElicitationAssertions
+McpProbe.Assertions.ElicitationAssertions.DidNotElicit() -> McpProbe.Assertions.ElicitationAssertions!
+McpProbe.Assertions.ElicitationAssertions.Elicited(int? times = null) -> McpProbe.Assertions.ElicitRequestAssertions!
+McpProbe.Assertions.ElicitationAssertions.Request(int index) -> McpProbe.Assertions.ElicitRequestAssertions!
+McpProbe.Assertions.ElicitRequestAssertions
+McpProbe.Assertions.ElicitRequestAssertions.HasField(string! name, string? type = null, bool? required = null) -> McpProbe.Assertions.ElicitRequestAssertions!
+McpProbe.Assertions.ElicitRequestAssertions.HasMessage(string? containing = null, System.StringComparison comparison = System.StringComparison.Ordinal) -> McpProbe.Assertions.ElicitRequestAssertions!
+McpProbe.Assertions.ElicitRequestAssertions.HasNoField(string! name) -> McpProbe.Assertions.ElicitRequestAssertions!
+McpProbe.Assertions.ElicitRequestAssertions.IsFormMode() -> McpProbe.Assertions.ElicitRequestAssertions!
+McpProbe.Assertions.ElicitRequestAssertions.IsUrlMode(string? urlContaining = null) -> McpProbe.Assertions.ElicitRequestAssertions!
+McpProbe.Assertions.ElicitRequestAssertions.Request.get -> ModelContextProtocol.Protocol.ElicitRequestParams!
+McpProbe.ElicitationExchange
+McpProbe.ElicitationExchange.ElicitationExchange(ModelContextProtocol.Protocol.ElicitRequestParams! Request, ModelContextProtocol.Protocol.ElicitResult! Response) -> void
+McpProbe.ElicitationExchange.Request.get -> ModelContextProtocol.Protocol.ElicitRequestParams!
+McpProbe.ElicitationExchange.Request.init -> void
+McpProbe.ElicitationExchange.Response.get -> ModelContextProtocol.Protocol.ElicitResult!
+McpProbe.ElicitationExchange.Response.init -> void
+McpProbe.ElicitationExchange.<Clone>$() -> McpProbe.ElicitationExchange!
+McpProbe.ElicitationExchange.Deconstruct(out ModelContextProtocol.Protocol.ElicitRequestParams! Request, out ModelContextProtocol.Protocol.ElicitResult! Response) -> void
+McpProbe.ElicitationExchange.Equals(McpProbe.ElicitationExchange? other) -> bool
+override McpProbe.ElicitationExchange.Equals(object? obj) -> bool
+override McpProbe.ElicitationExchange.GetHashCode() -> int
+override McpProbe.ElicitationExchange.ToString() -> string!
+static McpProbe.ElicitationExchange.operator ==(McpProbe.ElicitationExchange? left, McpProbe.ElicitationExchange? right) -> bool
+static McpProbe.ElicitationExchange.operator !=(McpProbe.ElicitationExchange? left, McpProbe.ElicitationExchange? right) -> bool
+McpProbe.ElicitationScript
+McpProbe.ElicitationScript.ElicitationScript() -> void
+McpProbe.ElicitationScript.Accept() -> McpProbe.ElicitationScript!
+McpProbe.ElicitationScript.Accept(System.Collections.Generic.IReadOnlyDictionary<string!, object?>! values) -> McpProbe.ElicitationScript!
+McpProbe.ElicitationScript.Accept(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! values) -> McpProbe.ElicitationScript!
+McpProbe.ElicitationScript.Cancel() -> McpProbe.ElicitationScript!
+McpProbe.ElicitationScript.Decline() -> McpProbe.ElicitationScript!
+McpProbe.ElicitationScript.Exchanges.get -> System.Collections.Generic.IReadOnlyList<McpProbe.ElicitationExchange!>!
+McpProbe.ElicitationScript.RespondWith(System.Func<ModelContextProtocol.Protocol.ElicitRequestParams!, ModelContextProtocol.Protocol.ElicitResult!>! responder) -> McpProbe.ElicitationScript!
+McpProbe.ElicitationScript.Reset() -> void
 McpProbe.Assertions.CallToolResultAssertions
 McpProbe.Assertions.CallToolResultAssertions.Failed(string? messageContaining = null) -> McpProbe.Assertions.CallToolResultAssertions!
 McpProbe.Assertions.CallToolResultAssertions.HasContent<TBlock>(System.Func<TBlock!, bool>? predicate = null) -> McpProbe.Assertions.CallToolResultAssertions!
@@ -172,6 +207,7 @@ McpProbe.McpProbeAssertionException.McpProbeAssertionException(string! message) 
 McpProbe.McpProbeAssertionException.McpProbeAssertionException(string! message, System.Exception! innerException) -> void
 McpProbe.McpProbeHost
 McpProbe.McpProbeHost.Client.get -> ModelContextProtocol.Client.McpClient!
+McpProbe.McpProbeHost.Elicitation.get -> McpProbe.ElicitationScript!
 McpProbe.McpProbeHost.DisposeAsync() -> System.Threading.Tasks.ValueTask
 McpProbe.McpProbeHost.LintToolsAsync(McpProbe.Linting.LintOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<McpProbe.Linting.LintReport!>!
 McpProbe.McpProbeHost.Server.get -> ModelContextProtocol.Server.McpServer!
@@ -185,6 +221,8 @@ McpProbe.McpProbeHostOptions.ConfigureServer.get -> System.Action<ModelContextPr
 McpProbe.McpProbeHostOptions.ConfigureServer.set -> void
 McpProbe.McpProbeHostOptions.ConfigureServices.get -> System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>?
 McpProbe.McpProbeHostOptions.ConfigureServices.set -> void
+McpProbe.McpProbeHostOptions.EnableElicitation.get -> bool
+McpProbe.McpProbeHostOptions.EnableElicitation.set -> void
 McpProbe.McpProbeHostOptions.IncludeServerExceptions.get -> bool
 McpProbe.McpProbeHostOptions.IncludeServerExceptions.set -> void
 McpProbe.McpProbeHostOptions.LoggerFactory.get -> Microsoft.Extensions.Logging.ILoggerFactory?
@@ -342,6 +380,7 @@ static McpProbe.McpAssert.That(System.Collections.Generic.IEnumerable<ModelConte
 static McpProbe.McpAssert.That(System.Collections.Generic.IEnumerable<ModelContextProtocol.Client.McpClientResource!>! resources) -> McpProbe.Assertions.ResourceListAssertions!
 static McpProbe.McpAssert.That(System.Collections.Generic.IEnumerable<ModelContextProtocol.Client.McpClientTool!>! tools) -> McpProbe.Assertions.ToolListAssertions!
 static McpProbe.McpAssert.That(System.Collections.Generic.IEnumerable<ModelContextProtocol.Protocol.Tool!>! tools) -> McpProbe.Assertions.ToolListAssertions!
+static McpProbe.McpAssert.That(McpProbe.ElicitationScript! script) -> McpProbe.Assertions.ElicitationAssertions!
 static McpProbe.McpProbeHost.StartAsync(System.Action<Microsoft.Extensions.DependencyInjection.IMcpServerBuilder!>! configureServer, McpProbe.McpProbeHostOptions? options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<McpProbe.McpProbeHost!>!
 static McpProbe.McpProbeHost.StartAsync(System.Action<Microsoft.Extensions.DependencyInjection.IMcpServerBuilder!>! configureServer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<McpProbe.McpProbeHost!>!
 static McpProbe.Snapshots.ToolContractAnnotations.operator !=(McpProbe.Snapshots.ToolContractAnnotations? left, McpProbe.Snapshots.ToolContractAnnotations? right) -> bool
