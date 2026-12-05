@@ -420,6 +420,55 @@ public sealed class ToolLinterTests
         Assert.Equal(["MCPP001", "MCPP002", "MCPP003", "MCPP004", "MCPP005", "MCPP006", "MCPP007", "MCPP008", "MCPP009", "MCPP010", "MCPP011", "MCPP012", "MCPP013", "MCPP014", "MCPP015", "MCPP016", "MCPP017", "MCPP018", "MCPP019", "MCPP020", "MCPP021", "MCPP022", "MCPP023", "MCPP024", "MCPP025", "MCPP026", "MCPP027", "MCPP028"], LintRules.All.Select(r => r.Id));
     }
 
+    [Fact]
+    public void ToolNameFilters_LimitLintingToMatchingTools()
+    {
+        var options = new LintOptions();
+        options.ToolNameFilters.Add("get_*");
+        var findings = Lint(options, Tool("get_weather", description: null), Tool("search", description: null));
+
+        var finding = Assert.Single(findings);
+        Assert.Equal("get_weather", finding.ToolName);
+    }
+
+    [Fact]
+    public void ToolNameFilters_MultiplePatternsEachContributeMatches()
+    {
+        var options = new LintOptions();
+        options.ToolNameFilters.Add("get_*");
+        options.ToolNameFilters.Add("search");
+        var findings = Lint(options, Tool("get_weather", description: null), Tool("search", description: null), Tool("delete_all", description: null));
+
+        Assert.Equal(["get_weather", "search"], findings.Select(f => f.ToolName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ToolNameFilters_NoMatch_ProducesNoFindings()
+    {
+        var options = new LintOptions();
+        options.ToolNameFilters.Add("nope_*");
+        var findings = Lint(options, Tool("get_weather", description: null));
+
+        Assert.Empty(findings);
+    }
+
+    [Fact]
+    public void ToolNameFilters_ExcludeNonMatchingToolsFromNamingConsistencyChecks()
+    {
+        // Without the filter, "getRadar" would be flagged by MCPP005 as deviating from the majority snake_case style
+        // (see MCPP005_FlagsToolsThatDeviateFromTheMajorityStyle). Filtering it out removes it from that comparison too.
+        var options = new LintOptions();
+        options.ToolNameFilters.Add("get_*");
+        var findings = Lint(
+            options,
+            Tool("get_weather", description: GoodDescription),
+            Tool("get_alerts", description: GoodDescription),
+            Tool("getRadar", description: GoodDescription),
+            Tool("search", description: GoodDescription));
+
+        Assert.Empty(findings);
+    }
+
     [Theory]
     [InlineData("search", "Lower")]
     [InlineData("get_weather", "SnakeCase")]

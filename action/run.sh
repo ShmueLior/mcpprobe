@@ -287,6 +287,9 @@ lint_baseline=$(trim_ws "${MCPPROBE_LINT_BASELINE:-}")
 if [[ -n "$lint_baseline" && "$run_lint" == true ]]; then
   require_cli_flag lint-baseline --baseline
 fi
+if [[ -n "${MCPPROBE_TOOL:-}" ]]; then
+  require_cli_flag tool --tool
+fi
 
 if [[ -n "$report_dir" ]]; then
   mkdir -p "$report_dir" || die "Could not create the report directory '$report_dir'."
@@ -312,6 +315,9 @@ done < <(each_nonempty_line "${MCPPROBE_HEADER_ENV:-}")
 while IFS= read -r line; do
   common_args+=(--env "$line")
 done < <(each_nonempty_line "${MCPPROBE_ENV:-}")
+while IFS= read -r line; do
+  common_args+=(--tool "$line")
+done < <(each_nonempty_line "${MCPPROBE_TOOL:-}")
 [[ -n "$transport" ]] && common_args+=(--transport "$transport")
 
 run_mcpprobe() {

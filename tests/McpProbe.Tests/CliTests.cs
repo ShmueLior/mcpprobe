@@ -103,6 +103,45 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task Diff_ToolFilter_HidesNonMatchingRemovedAndAddedTools()
+    {
+        var baseline = WriteSurface("base.json", Surface(Tool("keep"), Tool("gone")));
+        var current = WriteSurface("current.json", Surface(Tool("keep"), Tool("added")));
+
+        var (exit, output, _) = await RunAsync("diff", "--baseline", baseline, "--from-file", current, "--tool", "keep");
+
+        Assert.Equal(ExitCodes.Success, exit);
+        Assert.Contains("Tool surface unchanged.", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Diff_ToolFilter_MultiplePatterns_EachMatchDifferentTools()
+    {
+        var baseline = WriteSurface("base.json", Surface(Tool("get_old"), Tool("search_old"), Tool("other")));
+        var current = WriteSurface("current.json", Surface(Tool("get_new"), Tool("search_old"), Tool("other")));
+
+        var (exit, output, _) = await RunAsync("diff", "--baseline", baseline, "--from-file", current, "--tool", "get_*", "--tool", "search_*");
+
+        Assert.Equal(ExitCodes.CheckFailed, exit);
+        Assert.Contains("- get_old: Tool was removed.", output, StringComparison.Ordinal);
+        Assert.Contains("get_new: Tool was added.", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("other", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Diff_ToolFilter_NoMatchInEitherSurface_IsAnError()
+    {
+        var baseline = WriteSurface("base.json", Surface(Tool("keep")));
+        var current = WriteSurface("current.json", Surface(Tool("keep")));
+
+        var (exit, output, error) = await RunAsync("diff", "--baseline", baseline, "--from-file", current, "--tool", "nope_*");
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Equal("", output);
+        Assert.Contains("No tools matched --tool filter: nope_*.", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Diff_MissingBaselineIsAnError()
     {
         var current = WriteSurface("current.json", Surface(Tool("keep")));
@@ -138,6 +177,46 @@ public sealed class CliTests : IDisposable
         var (exit, output, _) = await RunAsync("lint", "--from-file", file, "--rule", "MCPP002=error", "--fail-on", "error");
         Assert.Equal(ExitCodes.CheckFailed, exit);
         Assert.Contains("error MCPP002 search", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Lint_ToolFilter_LintsOnlyTheMatchingTool()
+    {
+        var file = WriteSurface("s.json", Surface(Tool("get_weather", description: "Short."), Tool("search", description: "Short.")));
+
+        var (exit, output, _) = await RunAsync("lint", "--from-file", file, "--tool", "get_*");
+
+        Assert.Equal(ExitCodes.CheckFailed, exit);
+        Assert.Contains("get_weather", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("search", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Lint_ToolFilter_MultiplePatterns_EachContributeMatchingTools()
+    {
+        var file = WriteSurface("s.json", Surface(
+            Tool("get_weather", description: "Short."),
+            Tool("search", description: "Short."),
+            Tool("delete_all", description: "Short.")));
+
+        var (exit, output, _) = await RunAsync("lint", "--from-file", file, "--tool", "get_*", "--tool", "search");
+
+        Assert.Equal(ExitCodes.CheckFailed, exit);
+        Assert.Contains("get_weather", output, StringComparison.Ordinal);
+        Assert.Contains("search", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("delete_all", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Lint_ToolFilter_NoMatch_IsAnErrorAndDoesNotLint()
+    {
+        var file = WriteSurface("s.json", Surface(Tool("search", description: "Short.")));
+
+        var (exit, output, error) = await RunAsync("lint", "--from-file", file, "--tool", "nope_*");
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Equal("", output);
+        Assert.Contains("No tools matched --tool filter: nope_*.", error, StringComparison.Ordinal);
     }
 
     [Fact]

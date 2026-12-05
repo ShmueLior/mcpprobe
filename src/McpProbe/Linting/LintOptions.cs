@@ -95,6 +95,12 @@ public sealed class LintOptions
     /// </summary>
     public LintBaseline? Baseline { get; set; }
 
+    /// <summary>
+    /// Gets glob patterns (<c>*</c> and <c>?</c>, case-sensitive, same syntax as <see cref="LintSuppression.ToolPattern"/>)
+    /// that limit linting to tools whose name matches at least one pattern. Empty (the default) lints every tool.
+    /// </summary>
+    public IList<string> ToolNameFilters { get; } = new List<string>();
+
     internal LintSeverity SeverityOf(LintRule rule) =>
         Severities.TryGetValue(rule.Id, out var severity) ? severity : rule.DefaultSeverity;
 
