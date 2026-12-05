@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- A `CLAUDE.md` documents the build, test and docs rules for this repo.
+
 ### Changed
 
 - The README now includes a GitHub Marketplace badge that links to the Action listing.
