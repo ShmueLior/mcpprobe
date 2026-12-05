@@ -87,4 +87,13 @@ public static class McpAssert
         ArgumentNullException.ThrowIfNull(result);
         return new ReadResourceResultAssertions(result);
     }
+
+    /// <summary>Starts assertions on an elicitation script.</summary>
+    /// <param name="script">The script, from <see cref="McpProbeHost.Elicitation"/>.</param>
+    /// <returns>Assertions for the script.</returns>
+    public static ElicitationAssertions That(ElicitationScript script)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        return new ElicitationAssertions(script);
+    }
 }

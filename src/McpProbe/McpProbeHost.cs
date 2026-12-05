@@ -34,6 +34,7 @@ public sealed class McpProbeHost : IAsyncDisposable
     private readonly CancellationTokenSource _serverCts;
     private readonly Task _serverTask;
     private McpClient? _client;
+    private ElicitationScript? _elicitation;
     private int _disposed;
 
     private McpProbeHost(Pipe clientToServer, Pipe serverToClient, ServiceProvider services, McpServer server, CancellationTokenSource serverCts, Task serverTask)
@@ -60,6 +61,17 @@ public sealed class McpProbeHost : IAsyncDisposable
     /// Gets the server's service provider.
     /// </summary>
     public IServiceProvider Services => _services;
+
+    /// <summary>
+    /// Gets the script that records elicitation requests and answers them, for use with
+    /// <see cref="McpAssert.That(ElicitationScript)"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="McpProbeHostOptions.EnableElicitation"/> was not set to <see langword="true"/> when the host started.
+    /// </exception>
+    public ElicitationScript Elicitation => _elicitation ??
+        throw new InvalidOperationException(
+            "Elicitation is not enabled for this host. Set McpProbeHostOptions.EnableElicitation to true to use probe.Elicitation.");
 
     /// <summary>
     /// Builds and starts an in-memory MCP server and returns a host with a connected client.
@@ -123,7 +135,24 @@ public sealed class McpProbeHost : IAsyncDisposable
                 serverOutput: serverToClient.Reader.AsStream(),
                 loggerFactory);
 
-            host._client = await McpClient.CreateAsync(transport, options?.ClientOptions, loggerFactory, cancellationToken).ConfigureAwait(false);
+            var clientOptions = options?.ClientOptions;
+            if (options?.EnableElicitation ?? false)
+            {
+                var existingHandler = clientOptions?.Handlers?.ElicitationHandler;
+                if (existingHandler is not null)
+                {
+                    throw new ArgumentException(
+                        "McpProbeHostOptions.EnableElicitation is true, but ClientOptions.Handlers.ElicitationHandler is already set. " +
+                        "Remove the handler and use probe.Elicitation instead, or set EnableElicitation to false.",
+                        nameof(options));
+                }
+
+                var elicitation = new ElicitationScript();
+                host._elicitation = elicitation;
+                clientOptions = CloneClientOptionsWithElicitationHandler(clientOptions, elicitation);
+            }
+
+            host._client = await McpClient.CreateAsync(transport, clientOptions, loggerFactory, cancellationToken).ConfigureAwait(false);
             return host;
         }
         catch
@@ -149,6 +178,55 @@ public sealed class McpProbeHost : IAsyncDisposable
 
             throw;
         }
+    }
+
+    /// <summary>
+    /// Builds a copy of <paramref name="clientOptions"/> (or fresh options when <see langword="null"/>) with
+    /// <c>Handlers.ElicitationHandler</c> set to a handler backed by <paramref name="elicitation"/>.
+    /// </summary>
+    private static McpClientOptions CloneClientOptionsWithElicitationHandler(McpClientOptions? clientOptions, ElicitationScript elicitation)
+    {
+        var baseOptions = clientOptions ?? new McpClientOptions();
+        var sourceHandlers = baseOptions.Handlers;
+#pragma warning disable MCP9005 // Carries over the caller's own (deprecated) Roots/Sampling handlers unchanged; this feature doesn't touch them.
+        var clonedHandlers = new McpClientHandlers
+        {
+            NotificationHandlers = sourceHandlers?.NotificationHandlers,
+            RootsHandler = sourceHandlers?.RootsHandler,
+            SamplingHandler = sourceHandlers?.SamplingHandler,
+            ElicitationHandler = (request, _) => ValueTask.FromResult(elicitation.Handle(request!)),
+        };
+#pragma warning restore MCP9005
+
+        var sourceCapabilities = baseOptions.Capabilities;
+#pragma warning disable MCP9005 // Carries over the caller's own (deprecated) Roots/Sampling capabilities unchanged; this feature doesn't touch them.
+        var clonedCapabilities = new ClientCapabilities
+        {
+            Experimental = sourceCapabilities?.Experimental,
+            Roots = sourceCapabilities?.Roots,
+            Sampling = sourceCapabilities?.Sampling,
+            Extensions = sourceCapabilities?.Extensions,
+            // The script can answer both form and url mode requests, so advertise both unless the caller already
+            // chose a narrower elicitation capability.
+            Elicitation = sourceCapabilities?.Elicitation ?? new ElicitationCapability
+            {
+                Form = new FormElicitationCapability(),
+                Url = new UrlElicitationCapability(),
+            },
+        };
+#pragma warning restore MCP9005
+
+        return new McpClientOptions
+        {
+            ClientInfo = baseOptions.ClientInfo,
+            Capabilities = clonedCapabilities,
+            InitializeMeta = baseOptions.InitializeMeta,
+            ProtocolVersion = baseOptions.ProtocolVersion,
+            InitializationTimeout = baseOptions.InitializationTimeout,
+            TimeProvider = baseOptions.TimeProvider,
+            DiscoverProbeTimeout = baseOptions.DiscoverProbeTimeout,
+            Handlers = clonedHandlers,
+        };
     }
 
     /// <summary>
