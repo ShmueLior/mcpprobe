@@ -170,6 +170,51 @@ public sealed class ToolLinterNestedTests
     }
 
     [Fact]
+    public void MCPP008_RefWithSiblingRequired_UnionsWithTheDefsOwnRequired()
+    {
+        // The def already has its own 'required' (['zip']); the sibling adds 'floor', which isn't defined
+        // anywhere. TryResolveRef's overlay would have dropped the sibling array in favor of the def's own.
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","required":["zip","floor"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}},"required":["zip"]}}}
+            """);
+
+        var finding = Assert.Single(findings, f => f.RuleId == "MCPP008");
+        Assert.Equal("home.floor", finding.ParameterName);
+    }
+
+    [Fact]
+    public void MCPP008_RefWithSiblingRequiredAndSiblingProperty_NoFindingWhenTheSiblingDefinesIt()
+    {
+        // 'floor' is required by the sibling and also defined by the sibling (not by the def), so it must
+        // count: properties are unioned from both sides, the same as required.
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "home":{"$ref":"#/$defs/address","properties":{"floor":{"type":"string","description":"Floor."}},"required":["zip","floor"]}},
+             "$defs":{"address":{"type":"object","properties":{"zip":{"type":"string","description":"Zip."}},"required":["zip"]}}}
+            """);
+
+        Assert.DoesNotContain(findings, f => f.RuleId == "MCPP008");
+    }
+
+    [Fact]
+    public void MCPP008_TwoPropertiesShareOneRef_TheSecondsSiblingRequiredIsStillChecked()
+    {
+        // Both 'a' and 'b' resolve to the same def, so only the first one reaches LintProperties' Linted
+        // gate; the second's sibling 'required' must still be checked, not silently dropped.
+        var findings = Lint("""
+            {"type":"object","properties":{
+              "a":{"$ref":"#/$defs/box"},
+              "b":{"$ref":"#/$defs/box","required":["floor"]}},
+             "$defs":{"box":{"type":"object","description":"Box.","properties":{"zip":{"type":"string","description":"Zip."}}}}}
+            """);
+
+        var finding = Assert.Single(findings, f => f.RuleId == "MCPP008");
+        Assert.Equal("b.floor", finding.ParameterName);
+    }
+
+    [Fact]
     public void RulesTurnedOff_DoNotReportNestedFindings()
     {
         var options = new LintOptions { CheckNestedParameters = true };

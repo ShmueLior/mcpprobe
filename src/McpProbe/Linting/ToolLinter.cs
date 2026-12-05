@@ -160,6 +160,13 @@ public static partial class ToolLinter
         var nested = walk.Options.CheckNestedParameters;
         var original = schema;
 
+        // Independent of 'nested' and of the Linted gate below: two $ref sites that share one def must each
+        // have their own sibling 'required' checked, even though the def's properties are only walked once.
+        if (original is not null)
+        {
+            CheckRequiredProperties(walk, original, prefix);
+        }
+
         // Follow local refs. Each schema is linted once, at the first path that reaches it, so a type used
         // twice or a recursive type doesn't repeat its findings.
         if (nested && JsonSchemaReader.GetString(schema, "$ref") is { } reference && JsonSchemaReader.TryFindTarget(reference, walk.Root, out var target))
@@ -177,10 +184,6 @@ public static partial class ToolLinter
         {
             LintProperties(walk, items, prefix + "[]");
         }
-
-        // Independent of 'nested': this only looks at the current node (plus local $refs and allOf branches
-        // it names), not at whether we also recurse further down.
-        CheckRequiredProperties(walk, original, prefix);
 
         var properties = JsonSchemaReader.GetProperties(schema);
         if (properties is null)
@@ -247,10 +250,11 @@ public static partial class ToolLinter
         }
     }
 
-    // Follows a local $ref (via TryResolveRef, so a sibling keyword like 'required' is merged rather than lost)
-    // and treats 'allOf' branches as additive: they describe the same instance, so their properties and required
-    // names are unioned (following refs inside a branch too). 'anyOf'/'oneOf' pick between alternatives that
-    // can't be resolved statically, so their presence anywhere in the walk makes the whole check bail out rather
+    // Follows a local $ref by unioning the sibling node's own 'required'/'properties'/'allOf' with the
+    // resolved target's (see below; not via TryResolveRef, which only overlays, it doesn't union), and treats
+    // 'allOf' branches as additive: they describe the same instance, so their properties and required names
+    // are unioned (following refs inside a branch too). 'anyOf'/'oneOf' pick between alternatives that can't
+    // be resolved statically, so their presence anywhere in the walk makes the whole check bail out rather
     // than guess which branch applies; an unresolved $ref bails out for the same reason.
     private static bool CollectRequiredAndProperties(JsonNode? schema, JsonNode? root, HashSet<string> required, HashSet<string> properties, int depth)
     {
@@ -259,14 +263,40 @@ public static partial class ToolLinter
             return false;
         }
 
-        if (JsonSchemaReader.GetString(schema, "$ref") is not null)
+        if (JsonSchemaReader.GetString(schema, "$ref") is { } reference)
         {
-            if (!JsonSchemaReader.TryResolveRef(schema, root, out var resolved, out _))
+            if (!JsonSchemaReader.TryFindTarget(reference, root, out var target))
             {
                 return false;
             }
 
-            schema = resolved;
+            // TryResolveRef only overlays sibling keys the target doesn't already have, so it can't be used
+            // here: a sibling 'required' or 'properties' next to the $ref must be unioned with the target's
+            // own, not dropped because the target also declares one.
+            if (schema is JsonObject refObj)
+            {
+                required.UnionWith(JsonSchemaReader.GetRequired(refObj));
+                if (JsonSchemaReader.GetProperties(refObj) is { } refProperties)
+                {
+                    foreach (var (name, _) in refProperties)
+                    {
+                        properties.Add(name);
+                    }
+                }
+
+                if (JsonSchemaReader.Get(refObj, "allOf") is JsonArray refAllOf)
+                {
+                    foreach (var branch in refAllOf)
+                    {
+                        if (!CollectRequiredAndProperties(branch, root, required, properties, depth + 1))
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            schema = target;
         }
 
         if (schema is not JsonObject obj || obj.ContainsKey("anyOf") || obj.ContainsKey("oneOf"))
