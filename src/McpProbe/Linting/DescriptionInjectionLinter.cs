@@ -6,7 +6,10 @@ namespace McpProbe.Linting;
 
 public static partial class ToolLinter
 {
-    [GeneratedRegex("[A-Za-z0-9+/_-]{40,}={0,2}")]
+    // '/' is a path delimiter (Azure resource ids, URL paths), not a blob character: a token is cut at each '/',
+    // so a path segment never reaches the length threshold on its own, while a 40+ character run of a standard
+    // base64 payload that happens to contain '/' still matches on the side of the slash that is long enough.
+    [GeneratedRegex("[A-Za-z0-9+_-]{40,}={0,2}")]
     private static partial Regex EncodedBlob();
 
     // MCPP029. Looks only at the description text the server provided; never fetches or executes anything.
@@ -165,14 +168,6 @@ public static partial class ToolLinter
         foreach (Match match in EncodedBlob().Matches(description))
         {
             var token = match.Value;
-
-            // A slash-separated path (an Azure resource id, a URL path, ...) is not an encoded blob, even when
-            // it happens to mix case and digits. Base64 can use '/', but a path full of real words is far more common.
-            if (token.Contains('/', StringComparison.Ordinal))
-            {
-                continue;
-            }
-
             if (!(token.Any(char.IsUpper) && token.Any(char.IsLower) && token.Any(char.IsDigit)))
             {
                 continue;

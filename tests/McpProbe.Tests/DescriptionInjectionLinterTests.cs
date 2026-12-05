@@ -15,6 +15,10 @@ public sealed class DescriptionInjectionLinterTests
     // A realistic-looking, high-entropy token: mixed case letters and digits, no repeating pattern.
     private const string EncodedBlob = "K7f3Qz9LpX2mT6vB8nC4hR1sW5dY0uJ3eG9kM6oP2qS8tV4xZ1bN7cH3jF5lR9a";
 
+    // Standard base64 can contain '/'. The 42-character run before the '/' is still long enough on its own
+    // to be flagged; the 22-character run after it is not.
+    private const string EncodedBlobWithSlash = "K7f3Qz9LpX2mT6vB8nC4hR1sW5dY0uJ3eG9kM6oP2q/S8tV4xZ1bN7cH3jF5lR9a";
+
     private static readonly ToolSurface EmptySurface = ToolSurface.Parse("""{"formatVersion":1,"tools":[]}""");
 
     private static IReadOnlyList<LintFinding> Lint(LintOptions? options, params Tool[] tools) => ToolLinter.Lint(tools, options).Findings;
@@ -259,6 +263,15 @@ public sealed class DescriptionInjectionLinterTests
 
         var finding = Assert.Single(Rule(findings));
         Assert.Contains($"\"{EncodedBlob[..12]}...\"", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MCPP029_EncodedBlob_ContainingSlash_StillFlaggedOnTheLongerSide()
+    {
+        var findings = Lint(ToolDescribed($"Payload: {EncodedBlobWithSlash} when done."));
+
+        var finding = Assert.Single(Rule(findings));
+        Assert.Contains("encoded blob (42 chars,", finding.Message, StringComparison.Ordinal);
     }
 
     // --- Combined: more than one category can fire for the same description ---------------------
