@@ -93,6 +93,9 @@ public static class LintRules
     /// <summary>MCPP028: an icon has a missing or non-http(s)/data src, a bad mimeType, size or theme.</summary>
     public static readonly LintRule InvalidIcon = new("MCPP028", "Invalid icon", LintSeverity.Warning);
 
+    /// <summary>MCPP029: a tool, parameter or prompt description may contain hidden instructions aimed at the model.</summary>
+    public static readonly LintRule DescriptionInjection = new("MCPP029", "Description may contain hidden instructions", LintSeverity.Warning);
+
     /// <summary>Gets all built-in rules, ordered by id.</summary>
     public static IReadOnlyList<LintRule> All { get; } =
     [
@@ -124,6 +127,7 @@ public static class LintRules
         InvalidOrDuplicateIdentity,
         ResourceMissingName,
         InvalidIcon,
+        DescriptionInjection,
     ];
 
     internal static bool IsPortabilityRule(string ruleId) =>

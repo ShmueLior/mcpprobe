@@ -180,6 +180,7 @@ McpProbe.Linting.LintOptions.MinToolDescriptionLength.get -> int
 McpProbe.Linting.LintOptions.MinToolDescriptionLength.set -> void
 McpProbe.Linting.LintOptions.MinToolDescriptionWords.get -> int
 McpProbe.Linting.LintOptions.MinToolDescriptionWords.set -> void
+McpProbe.Linting.LintOptions.ModelInstructionCues.get -> System.Collections.Generic.ISet<string!>!
 McpProbe.Linting.LintOptions.PayloadContextTokens.get -> System.Collections.Generic.ISet<string!>!
 McpProbe.Linting.LintOptions.Severities.get -> System.Collections.Generic.IDictionary<string!, McpProbe.Linting.LintSeverity>!
 McpProbe.Linting.LintOptions.Strict.get -> bool
@@ -450,6 +451,7 @@ static McpProbe.Snapshots.ToolSurfaceChange.operator ==(McpProbe.Snapshots.ToolS
 static McpProbe.Snapshots.ToolSurfaceComparer.Compare(McpProbe.Snapshots.ToolSurface! baseline, McpProbe.Snapshots.ToolSurface! current) -> McpProbe.Snapshots.ToolSurfaceDiff!
 static McpProbe.Snapshots.ToolSurfaceComparer.Compare(McpProbe.Snapshots.ToolSurface! baseline, McpProbe.Snapshots.ToolSurface! current, System.Collections.Generic.IReadOnlyCollection<string!>? toolNameFilters) -> McpProbe.Snapshots.ToolSurfaceDiff!
 static readonly McpProbe.Linting.LintRules.BooleanSchema -> McpProbe.Linting.LintRule!
+static readonly McpProbe.Linting.LintRules.DescriptionInjection -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.DescriptionRestatesName -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.DestructiveHintMismatch -> McpProbe.Linting.LintRule!
 static readonly McpProbe.Linting.LintRules.EnumWithoutValuesOrType -> McpProbe.Linting.LintRule!

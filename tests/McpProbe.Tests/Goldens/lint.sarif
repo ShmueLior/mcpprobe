@@ -457,6 +457,22 @@
                   "tools"
                 ]
               }
+            },
+            {
+              "id": "MCPP029",
+              "name": "MCPP029",
+              "shortDescription": {
+                "text": "Description may contain hidden instructions"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
             }
           ]
         }

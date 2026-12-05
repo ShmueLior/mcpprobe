@@ -417,7 +417,7 @@ public sealed class ToolLinterTests
     public void Rules_HaveUniqueIds()
     {
         Assert.Equal(LintRules.All.Count, LintRules.All.Select(r => r.Id).Distinct().Count());
-        Assert.Equal(["MCPP001", "MCPP002", "MCPP003", "MCPP004", "MCPP005", "MCPP006", "MCPP007", "MCPP008", "MCPP009", "MCPP010", "MCPP011", "MCPP012", "MCPP013", "MCPP014", "MCPP015", "MCPP016", "MCPP017", "MCPP018", "MCPP019", "MCPP020", "MCPP021", "MCPP022", "MCPP023", "MCPP024", "MCPP025", "MCPP026", "MCPP027", "MCPP028"], LintRules.All.Select(r => r.Id));
+        Assert.Equal(["MCPP001", "MCPP002", "MCPP003", "MCPP004", "MCPP005", "MCPP006", "MCPP007", "MCPP008", "MCPP009", "MCPP010", "MCPP011", "MCPP012", "MCPP013", "MCPP014", "MCPP015", "MCPP016", "MCPP017", "MCPP018", "MCPP019", "MCPP020", "MCPP021", "MCPP022", "MCPP023", "MCPP024", "MCPP025", "MCPP026", "MCPP027", "MCPP028", "MCPP029"], LintRules.All.Select(r => r.Id));
     }
 
     [Fact]

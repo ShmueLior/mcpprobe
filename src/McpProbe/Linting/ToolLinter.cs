@@ -108,6 +108,7 @@ public static partial class ToolLinter
             CheckToolDescription(tool, options, findings);
             CheckDestructiveHint(tool, options, findings);
             CheckStructuredOutput(tool, options, findings);
+            CheckDescriptionInjection(tool.Description, tool.Name, parameter: null, LintTargetKind.Tool, options, findings);
 
             var schema = JsonSchemaReader.FromElement(tool.InputSchema);
             LintProperties(new Walk(tool.Name, schema, options, findings, parameterNames), schema, prefix: null);
@@ -208,6 +209,8 @@ public static partial class ToolLinter
                 Add(findings, options, LintRules.ParameterMissingDescription, tool, path,
                     $"{noun} '{path}' has no description. Say what it is and what format it expects.");
             }
+
+            CheckDescriptionInjection(JsonSchemaReader.GetString(described, "description"), tool, path, LintTargetKind.Tool, options, findings);
 
             if (options.VagueParameterNames.Contains(name) && !IsPayloadOfCreateTool(walk.Tool, prefix, name, options))
             {
