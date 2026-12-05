@@ -50,8 +50,8 @@ bump may force a matching signature change in McpProbe; that would be called out
 | Exceptions | `McpProbeAssertionException`, `McpProbeSnapshotException` |
 | Snapshot verify | `ToolSnapshot.Verify`/`VerifyAsync`/`GetReceivedPath`/`DefaultFileName`, `McpProbeHost.VerifyToolSnapshotAsync`, `SnapshotOptions` |
 | Snapshot model | `ToolSurface`, `ToolContract`, `ToolContractAnnotations`, `IconContract`. New optional properties may be added. |
-| Diff | `ToolSurfaceComparer.Compare`, `ToolSurfaceDiff`, `ToolSurfaceChange`, `ChangeSeverity`. The API shape is settled, but breaking-change *classification* can get more precise over time (see "may still change"). |
-| Lint core options | `LintOptions.Strict`, `FailOn`, `Severities`, `Suppressions`, `Baseline`, `CheckNestedParameters`, `LintResources` |
+| Diff | `ToolSurfaceComparer.Compare` (including the overload that takes a `toolNameFilters` collection), `ToolSurfaceDiff`, `ToolSurfaceChange`, `ChangeSeverity`. The API shape is settled, but breaking-change *classification* can get more precise over time (see "may still change"). |
+| Lint core options | `LintOptions.Strict`, `FailOn`, `Severities`, `Suppressions`, `Baseline`, `CheckNestedParameters`, `LintResources`, `ToolNameFilters` |
 | Lint results | `LintReport`, `LintFinding`, `LintSeverity`, `LintTargetKind` |
 | Suppressions and baselines | `LintSuppression`, `LintBaseline`, `LintBaselineEntry` |
 | Rule catalog | `LintRule`, `LintRules.All`, and the 28 static `LintRules.*` fields. Rule ids and field names are stable; a rule's title text may be reworded. |
@@ -92,6 +92,7 @@ policy above.
 | `snapshot` | `--out`/`-o` (default `mcp-tools.json`) |
 | `diff` | `--baseline`/`-b` (default `mcp-tools.json`), `--fail-on-non-breaking` |
 | `lint` | `--fail-on` (default `warning`), `--rule RULE=severity` (repeatable), `--nested`, `--strict`, `--resources`, `--config`, `--no-config`, `--baseline`, `--write-baseline`, `--min-description-length` (the flag itself is stable; see the library table above for the caveat on what it actually tunes) |
+| `--tool` (`diff` and `lint`) | Repeatable glob pattern (`*` and `?`, case-sensitive) that limits the run to matching tool names; prompts and resources are still checked. A pattern that matches no tool is exit `2`. |
 | Output flags (`diff` and `lint`) | `--format text\|json\|sarif` (default `text`), `--sarif <file>`, `--report <file>` |
 | Exit codes | `0` passed, `1` check failed, `2` usage or connection error. CI scripts can rely on these. |
 | Output stream rule | With `--format json` or `--format sarif`, stdout holds exactly one document; hints and notes go to stderr instead. |
@@ -137,11 +138,14 @@ New optional fields may be added to any of these without a version bump, unless 
 
 ### Stable
 
-All 24 Action inputs keep their meaning and default: `stdio`, `http`, `from-file`, `baseline`, `header`,
+All 25 Action inputs keep their meaning and default: `stdio`, `http`, `from-file`, `baseline`, `header`,
 `bearer-env`, `header-env`, `env`, `cwd`, `timeout`, `diff`, `lint`, `fail-on-non-breaking`, `fail-on`, `nested`,
-`rule`, `min-description-length`, `strict`, `config`, `lint-baseline`, `transport`, `report`, `version`,
+`rule`, `tool`, `min-description-length`, `strict`, `config`, `lint-baseline`, `transport`, `report`, `version`,
 `source`. All 5 outputs are stable: `conclusion` (`passed`, `failed`, or `error`), `diff-exit`, `lint-exit`,
 `lint-report`, `diff-report`. See the README's [Inputs](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#inputs) and [Outputs](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#outputs) tables for full descriptions.
+
+The `tool` input (one glob pattern per line, limits `diff` and `lint` to matching tool names) needs a CLI
+newer than 0.6.1-preview; pin your `version` input accordingly if you use it.
 
 Also stable: passing exactly one of `stdio`, `http`, or `from-file`; `report` being a directory, not a file,
 that gets `lint.html` and/or `diff.html` written into it; `version` defaulting to the same version as the
@@ -150,7 +154,7 @@ tag's own package (enforced by `action/check-version.sh`); and the tag policy, e
 
 The Azure Pipelines template (`templates/azure-pipelines/mcpprobe.yml`) mirrors the Action with camelCase
 parameter names: `stdio`, `http`, `fromFile`, `baseline`, `header`, `bearerEnv`, `headerEnv`, `env`, `cwd`,
-`timeout`, `diff`, `lint`, `failOnNonBreaking`, `failOn`, `nested`, `rule`, `minDescriptionLength`, `strict`,
+`timeout`, `diff`, `lint`, `failOnNonBreaking`, `failOn`, `nested`, `rule`, `tool`, `minDescriptionLength`, `strict`,
 `config`, `lintBaseline`, `transport`, `report`, `version`, `source`. These user-facing parameters are stable.
 
 The Action does not upload SARIF output itself; that is a separate step in your own workflow, as the README
