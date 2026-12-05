@@ -98,4 +98,25 @@ public sealed record ToolSurfaceChange(string ToolName, string? Path, ToolSurfac
         var text = $"{Printable.Text(ToolName, 100)}: {Printable.Text(Message, 500)}";
         return Path is null ? text : $"{text} [{Printable.Text(Path, 200)}]";
     }
+
+    internal static string KindLabel(ToolSurfaceChangeKind kind) => kind switch
+    {
+        ToolSurfaceChangeKind.ToolAdded => "Tool added",
+        ToolSurfaceChangeKind.ToolRemoved => "Tool removed",
+        ToolSurfaceChangeKind.TitleChanged => "Title changed",
+        ToolSurfaceChangeKind.DescriptionChanged => "Description changed",
+        ToolSurfaceChangeKind.AnnotationsChanged => "Annotations changed",
+        ToolSurfaceChangeKind.PropertyAdded => "Property added",
+        ToolSurfaceChangeKind.PropertyRemoved => "Property removed",
+        ToolSurfaceChangeKind.BecameRequired => "Became required",
+        ToolSurfaceChangeKind.BecameOptional => "Became optional",
+        ToolSurfaceChangeKind.TypeChanged => "Type changed",
+        ToolSurfaceChangeKind.EnumChanged => "Enum values changed",
+        ToolSurfaceChangeKind.OutputSchemaAdded => "Output schema added",
+        ToolSurfaceChangeKind.OutputSchemaRemoved => "Output schema removed",
+        ToolSurfaceChangeKind.KeywordChanged => "Other schema change",
+        ToolSurfaceChangeKind.ConstraintChanged => "Constraint changed",
+        ToolSurfaceChangeKind.IconsChanged => "Icons changed",
+        _ => kind.ToString(),
+    };
 }

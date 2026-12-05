@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format is based on
 ### Changed
 
 - The README now includes a GitHub Marketplace badge that links to the Action listing.
+- HTML reports from lint and diff now show counts by severity and rule (lint) or by impact and kind (diff), group rows with the most severe first, use readable change kind names, keep the table header visible while scrolling, and use the full page width.
 
 ## [0.6.1-preview] - 2026-12-04
 

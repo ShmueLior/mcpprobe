@@ -132,23 +132,52 @@ public sealed class LintReport
     /// <returns>The HTML document.</returns>
     public string ToHtml()
     {
-        var rows = Findings.Select(f => (RowClass: LintFinding.SeverityLabel(f.Severity), Cells: new[]
-        {
-            LintFinding.SeverityLabel(f.Severity),
-            f.RuleId,
-            f.Kind == LintTargetKind.Tool ? Printable.Text(f.ToolName, 100) : $"{LintFinding.KindLabel(f.Kind)} {(f.ToolName.Length == 0 ? "(empty)" : Printable.Text(f.ToolName, 100))}",
-            string.IsNullOrEmpty(f.ParameterName) ? string.Empty : Printable.Text(f.ParameterName, 100),
-            Printable.Text(f.Message, 500),
-            FindingFails(f) ? "yes" : "no",
-        }));
+        var ordered = Findings.OrderByDescending(f => f.Severity).ThenBy(f => f.RuleId, StringComparer.Ordinal).ToList();
+
+        var counts = Findings.Count == 0
+            ? []
+            : (IReadOnlyList<HtmlCounts>)
+            [
+                new HtmlCounts("By severity",
+                [
+                    ("error", Count(LintSeverity.Error)),
+                    ("warning", Count(LintSeverity.Warning)),
+                    ("info", Count(LintSeverity.Info)),
+                ]),
+                new HtmlCounts("By rule",
+                    Findings.GroupBy(f => f.RuleId)
+                        .OrderBy(g => g.Key, StringComparer.Ordinal)
+                        .Select(g => (g.Key, g.Count()))
+                        .ToList()),
+            ];
+
+        var groups = ordered.Count == 0
+            ? []
+            : ordered.GroupBy(f => (f.Severity, f.RuleId))
+                .Select(group => new HtmlGroup(
+                    $"{LintFinding.SeverityLabel(group.Key.Severity)} {group.Key.RuleId} ({group.Count().ToString(CultureInfo.InvariantCulture)})",
+                    group.Select(FindingRow).ToList()))
+                .ToList();
+
         return HtmlReport.Page(
             "McpProbe lint report",
             Failed ? "fail" : "pass",
             Failed ? "Failed" : "Passed",
             Findings.Count == 0 ? NoFindings() : string.Join(' ', new[] { Summary(), HiddenSummary(), $"Fails on: {LintFinding.SeverityLabel(FailOn)}." }.Where(part => part is not null)),
+            counts,
             ["Severity", "Rule", "Tool", "Path", "Message", "Fails the run"],
-            rows);
+            groups);
     }
+
+    private (string RowClass, string[] Cells) FindingRow(LintFinding f) => (LintFinding.SeverityLabel(f.Severity), new[]
+    {
+        LintFinding.SeverityLabel(f.Severity),
+        f.RuleId,
+        f.Kind == LintTargetKind.Tool ? Printable.Text(f.ToolName, 100) : $"{LintFinding.KindLabel(f.Kind)} {(f.ToolName.Length == 0 ? "(empty)" : Printable.Text(f.ToolName, 100))}",
+        string.IsNullOrEmpty(f.ParameterName) ? string.Empty : Printable.Text(f.ParameterName, 100),
+        Printable.Text(f.Message, 500),
+        FindingFails(f) ? "yes" : "no",
+    });
 
     /// <summary>
     /// Formats the report as a JSON document (McpProbe report format 1): a summary with counts, including hidden
