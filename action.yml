@@ -91,7 +91,9 @@ inputs:
     description: >-
       Limit diff and lint to tools whose name matches this glob pattern (* and
       ?, case-sensitive). One pattern per line. Off by default, so existing
-      workflows do not change.
+      workflows do not change. Filters tools only; prompts and resources are
+      still checked. Requires a CLI that has --tool, which is newer than
+      0.6.1-preview.
     required: false
     default: ''
   min-description-length:

@@ -145,7 +145,7 @@ internal static class CliApp
         };
         var tool = new Option<string[]>("--tool")
         {
-            Description = "Limit to tools whose name matches this pattern (glob: * and ?, case-sensitive). Repeatable.",
+            Description = "Limit to tools whose name matches this pattern (glob: * and ?, case-sensitive). Repeatable. Filters tools only; prompts and resources are still checked.",
             AllowMultipleArgumentsPerToken = false,
         };
 
@@ -246,7 +246,7 @@ internal static class CliApp
         };
         var tool = new Option<string[]>("--tool")
         {
-            Description = "Limit to tools whose name matches this pattern (glob: * and ?, case-sensitive). Repeatable.",
+            Description = "Limit to tools whose name matches this pattern (glob: * and ?, case-sensitive). Repeatable. Filters tools only; prompts and resources are still checked.",
             AllowMultipleArgumentsPerToken = false,
         };
 
