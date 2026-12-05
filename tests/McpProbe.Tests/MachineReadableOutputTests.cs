@@ -285,7 +285,6 @@ public sealed class MachineReadableOutputTests
         using var doc = JsonDocument.Parse(report.ToSarif());
         var rules = doc.RootElement.GetProperty("runs")[0].GetProperty("tool").GetProperty("driver").GetProperty("rules").EnumerateArray().ToList();
         Assert.Equal(LintRules.All.Select(r => r.Id), rules.Select(r => r.GetProperty("id").GetString()));
-        Assert.DoesNotContain(rules, r => r.GetProperty("id").GetString() == "MCPP008");
 
         var info = doc.RootElement.GetProperty("runs")[0].GetProperty("results").EnumerateArray()
             .Where(r => r.GetProperty("ruleId").GetString() == "MCPP007").ToList();

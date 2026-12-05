@@ -123,6 +123,22 @@
               }
             },
             {
+              "id": "MCPP008",
+              "name": "MCPP008",
+              "shortDescription": {
+                "text": "Required parameter has no matching property"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
               "id": "MCPP009",
               "name": "MCPP009",
               "shortDescription": {
