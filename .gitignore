@@ -8,3 +8,8 @@ TestResults/
 .idea/
 *.received.json
 *.tmp
+
+# Generated from the README Quickstart snippet by
+# tests/SmokeTests/generate-quickstart-snippet.sh; never commit it, so it
+# can't drift from the README.
+tests/SmokeTests/*/QuickstartSnippet.cs
