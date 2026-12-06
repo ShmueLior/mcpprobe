@@ -47,6 +47,7 @@ bump may force a matching signature change in McpProbe; that would be called out
 | Assertions entry point | `McpAssert.That(...)` for tools, tool lists, call results, prompts, prompt lists, prompt results, resources, resource lists, resource read results. New overloads are additive. |
 | Fluent assertions | `ToolListAssertions`, `ToolAssertions`, `CallToolResultAssertions`, `PromptListAssertions`, `PromptAssertions`, `GetPromptResultAssertions`, `ResourceListAssertions`, `ResourceAssertions`, `ReadResourceResultAssertions`, `ToolListAssertions.PassesLint`. Method names and chaining are stable; the exact wording of a failure message is not. |
 | Elicitation | `McpProbeHostOptions.EnableElicitation`, `McpProbeHost.Elicitation`, `ElicitationScript` (`Accept`, `Decline`, `Cancel`, `RespondWith`, `Reset`, `Exchanges`), `ElicitationExchange`, `McpAssert.That(ElicitationScript)`, `ElicitationAssertions`, `ElicitRequestAssertions`. New this release; the shape above is what carries forward, with room for new overloads. |
+| Sampling | `McpProbeHostOptions.EnableSampling`, `McpProbeHost.Sampling`, `SamplingScript` (`Respond`, `Reject`, `Cancel`, `RespondWith`), `SamplingExchange`, `McpAssert.That(SamplingScript)`, `SamplingAssertions`. New this release; `Reject()` and `Cancel()` make the sampling call throw, since there is no "declined" value for a model response. |
 | Exceptions | `McpProbeAssertionException`, `McpProbeSnapshotException` |
 | Snapshot verify | `ToolSnapshot.Verify`/`VerifyAsync`/`GetReceivedPath`/`DefaultFileName`, `McpProbeHost.VerifyToolSnapshotAsync`, `SnapshotOptions` |
 | Snapshot model | `ToolSurface`, `ToolContract`, `ToolContractAnnotations`, `IconContract`. New optional properties may be added. |
@@ -74,12 +75,6 @@ in 0.6.0); code that switches on it should handle an unrecognized value rather t
 
 A rename among these keeps the old name available via `[Obsolete]` for at least one preview release, per the
 policy above.
-
-### Not covered yet
-
-- **Sampling.** No `McpAssert` overloads or scripting helpers exist yet for server-initiated sampling requests.
-  This is being worked on separately; once it ships, it will move into the stable table above the same way
-  elicitation did in this release.
 
 ## CLI (`mcpprobe`)
 
@@ -191,11 +186,6 @@ The README's [Limitations](https://github.com/ShmueLior/mcpprobe/blob/main/READM
 
 These are not expected to change just because of a version bump; each would need its own feature work,
 tracked separately from this page.
-
-## Not covered yet
-
-- **Sampling.** No assertions or scripting helpers exist yet for server-initiated sampling. A card for this is
-  in progress; once it ships, this page is updated the same way it was for elicitation.
 
 ## Keeping this page current
 
