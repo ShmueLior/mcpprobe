@@ -3,6 +3,7 @@ using System.Globalization;
 using McpProbe.Internal;
 using McpProbe.Linting;
 using McpProbe.Snapshots;
+using ModelContextProtocol.Client;
 
 namespace McpProbe.Cli;
 
@@ -470,7 +471,7 @@ internal static class CliApp
     /// </summary>
     private static string DescribeWithCauses(Exception ex)
     {
-        var messages = new List<string> { ex.Message };
+        var messages = new List<string> { DescribeFirstMessage(ex) };
         for (var inner = ex.InnerException; inner is not null && messages.Count < 4; inner = inner.InnerException)
         {
             // The runtime's "A task was canceled." (localized) says nothing the message above doesn't.
@@ -482,6 +483,23 @@ internal static class CliApp
 
         return string.Join(" ", messages.Select(m => m.TrimEnd('.') + "."));
     }
+
+    /// <summary>
+    /// The SDK only appends "(exit code: N)" to a stdio server's "process exited unexpectedly" message when the
+    /// server also wrote to stderr, even though it always captures the exit code in
+    /// <see cref="ClientTransportClosedException.Details"/>. Append it ourselves when the SDK didn't, and add the
+    /// signal number when the exit code follows Unix's convention for a process killed by one.
+    /// </summary>
+    private static string DescribeFirstMessage(Exception ex) =>
+        ex is ClientTransportClosedException { Details: StdioClientCompletionDetails { ExitCode: { } exitCode } } closed
+            && !closed.Message.Contains("exit code:", StringComparison.Ordinal)
+            ? $"{closed.Message} ({ExitCodeSuffix(exitCode)})"
+            : ex.Message;
+
+    private static string ExitCodeSuffix(int exitCode) =>
+        !OperatingSystem.IsWindows() && exitCode is > 128 and <= 128 + 64
+            ? $"exit code: {exitCode}, signal: {exitCode - 128}"
+            : $"exit code: {exitCode}";
 
     /// <summary>Error messages can carry server text; keep the line breaks, escape everything else.</summary>
     internal static string PrintableLines(string message) =>

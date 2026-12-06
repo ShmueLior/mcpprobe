@@ -524,6 +524,7 @@ public sealed class CliTests : IDisposable
 
         Assert.Equal(ExitCodes.Error, exit);
         Assert.Contains("boom-from-server", error, StringComparison.Ordinal);
+        Assert.Contains("exit code: 3", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -546,7 +547,18 @@ public sealed class CliTests : IDisposable
 
         Assert.Equal(ExitCodes.Error, exit);
         Assert.StartsWith("error: ", error, StringComparison.Ordinal);
+        Assert.Contains("exit code: 3", error, StringComparison.Ordinal);
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), watch.Elapsed.ToString());
+    }
+
+    [Fact]
+    public async Task Stdio_ServerKilledBySignal_ReportsTheSignal()
+    {
+        SkipWithoutPosixShell();
+        var (exit, _, error) = await RunAsync("lint", "--stdio", "sh -c \"kill -KILL $$\"", "--timeout", "20");
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Contains("exit code: 137, signal: 9", error, StringComparison.Ordinal);
     }
 
     [Fact]
