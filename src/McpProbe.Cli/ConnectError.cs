@@ -58,6 +58,23 @@ internal static partial class ConnectError
         return $"HTTP {code} from {url}: \"{preview}\"";
     }
 
+    /// <summary>
+    /// Turns a connection-level failure (refused, DNS lookup failed, or a redirect to an unreachable target) into
+    /// a line that names the <c>--http</c> URL and suggests a next step, matching <see cref="Describe"/>'s style.
+    /// </summary>
+    public static string DescribeConnectionFailure(HttpRequestException ex, Uri endpoint)
+    {
+        var url = endpoint.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.SafeUnescaped);
+        var reason = ex.HttpRequestError switch
+        {
+            HttpRequestError.NameResolutionError => "the host name could not be resolved",
+            HttpRequestError.ConnectionError => "the connection failed",
+            _ => Printable.Text(ex.Message, PreviewLength).TrimEnd('.'),
+        };
+
+        return $"Could not connect to {url}: {reason}. Check the server is running, the URL or port, or --transport.";
+    }
+
     /// <summary>The response body from an SDK exception message as one line: tags stripped when it is HTML, whitespace collapsed, at most 200 characters.</summary>
     internal static string Preview(string exceptionMessage)
     {

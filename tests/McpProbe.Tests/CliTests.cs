@@ -685,12 +685,42 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
-    public async Task Http_UnreachableServerIsAnError()
+    public async Task Http_ConnectionRefused_IsWrappedWithTheUrlAndANextStep()
     {
         var (exit, _, error) = await RunAsync("lint", "--http", "http://127.0.0.1:1/mcp", "--timeout", "20");
 
         Assert.Equal(ExitCodes.Error, exit);
-        Assert.StartsWith("error:", error, StringComparison.Ordinal);
+        Assert.Equal(
+            "error: Could not connect to http://127.0.0.1:1/mcp: the connection failed. Check the server is running, the URL or port, or --transport.",
+            error.TrimEnd());
+    }
+
+    [Fact]
+    public async Task Http_DnsLookupFailure_IsWrappedWithTheUrlAndANextStep()
+    {
+        var (exit, _, error) = await RunAsync("lint", "--http", "http://this-host-does-not-exist.invalid/mcp", "--timeout", "20");
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Equal(
+            "error: Could not connect to http://this-host-does-not-exist.invalid/mcp: the host name could not be resolved. Check the server is running, the URL or port, or --transport.",
+            error.TrimEnd());
+    }
+
+    [Fact]
+    public async Task Http_RedirectToAnUnreachableTarget_IsWrappedWithTheOriginalUrl()
+    {
+        await using var stub = await StartStubAsync(context =>
+        {
+            context.Response.Redirect("http://127.0.0.1:1/mcp");
+            return Task.CompletedTask;
+        });
+
+        var (exit, _, error) = await RunAsync("lint", "--http", stub.Url, "--timeout", "20");
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Equal(
+            $"error: Could not connect to {stub.Url}: the connection failed. Check the server is running, the URL or port, or --transport.",
+            error.TrimEnd());
     }
 
     [Fact]

@@ -213,6 +213,13 @@ internal sealed class ServerOptions
                 throw new HttpRequestException(ConnectError.Describe(http, endpoint, target.TransportMode, sentAuthorization, challenge.Challenge), inner: null, http.StatusCode);
             }
 
+            if (ex is HttpRequestException { StatusCode: null } connectionFailure && target.HttpEndpoint is { } connectionEndpoint)
+            {
+                // No response was ever received (refused, DNS lookup failed, redirect to an unreachable target).
+                // Drop the inner exception too, so the raw socket message doesn't get appended a second time.
+                throw new HttpRequestException(ConnectError.DescribeConnectionFailure(connectionFailure, connectionEndpoint), inner: null);
+            }
+
             throw;
         }
     }

@@ -82,4 +82,22 @@ public sealed class ConnectErrorTests
         Assert.Equal(
             "401 Unauthorized from https://example.test/mcp. The server wants authentication. Pass --header 'Authorization: Bearer <token>', or --bearer-env <VAR> to read the token from an environment variable.",
             ConnectError.Describe(Failure(HttpStatusCode.Unauthorized), s_endpoint, HttpTransportMode.AutoDetect, false, " "));
+
+    [Fact]
+    public void DescribeConnectionFailure_ConnectionRefused_NamesTheUrlAndSuggestsANextStep() =>
+        Assert.Equal(
+            "Could not connect to https://example.test/mcp: the connection failed. Check the server is running, the URL or port, or --transport.",
+            ConnectError.DescribeConnectionFailure(new HttpRequestException(HttpRequestError.ConnectionError, "boom", null, null), s_endpoint));
+
+    [Fact]
+    public void DescribeConnectionFailure_NameResolutionFailure_NamesTheUrlAndSuggestsANextStep() =>
+        Assert.Equal(
+            "Could not connect to https://example.test/mcp: the host name could not be resolved. Check the server is running, the URL or port, or --transport.",
+            ConnectError.DescribeConnectionFailure(new HttpRequestException(HttpRequestError.NameResolutionError, "boom", null, null), s_endpoint));
+
+    [Fact]
+    public void DescribeConnectionFailure_UnclassifiedFailure_FallsBackToTheSdksMessage() =>
+        Assert.Equal(
+            "Could not connect to https://example.test/mcp: something odd happened. Check the server is running, the URL or port, or --transport.",
+            ConnectError.DescribeConnectionFailure(new HttpRequestException(HttpRequestError.Unknown, "something odd happened.", null, null), s_endpoint));
 }
