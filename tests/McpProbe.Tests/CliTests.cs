@@ -542,35 +542,45 @@ public sealed class CliTests : IDisposable
     public async Task DEBUG_DumpExitCodeDetails()
     {
         SkipWithoutPosixShell();
-        var options = new ModelContextProtocol.Client.StdioClientTransportOptions
+        var dump = new System.Text.StringBuilder();
+
+        for (var attempt = 1; attempt <= 3; attempt++)
         {
-            Name = "debug",
-            Command = "sh",
-            Arguments = new List<string> { "-c", "exit 3" },
-            StandardErrorLines = _ => { },
-        };
-        var transport = new ModelContextProtocol.Client.StdioClientTransport(options);
-        try
-        {
-            await ModelContextProtocol.Client.McpClient.CreateAsync(transport, cancellationToken: TestContext.Current.CancellationToken);
-        }
-        catch (Exception ex)
-        {
-            for (var cur = ex; cur is not null; cur = cur.InnerException)
+            dump.AppendLine("=== attempt " + attempt + " ===");
+            var options = new ModelContextProtocol.Client.StdioClientTransportOptions
             {
-                await Console.Error.WriteLineAsync("DEBUG TYPE: " + cur.GetType().FullName);
-                await Console.Error.WriteLineAsync("DEBUG MESSAGE: " + cur.Message);
-                if (cur is ModelContextProtocol.Client.ClientTransportClosedException closed)
+                Name = "debug",
+                Command = "sh",
+                Arguments = new List<string> { "-c", "exit 3" },
+                StandardErrorLines = _ => { },
+            };
+            var transport = new ModelContextProtocol.Client.StdioClientTransport(options);
+            try
+            {
+                await ModelContextProtocol.Client.McpClient.CreateAsync(transport, cancellationToken: TestContext.Current.CancellationToken);
+            }
+            catch (Exception ex)
+            {
+                for (var cur = ex; cur is not null; cur = cur.InnerException)
                 {
-                    await Console.Error.WriteLineAsync("DEBUG Details type: " + closed.Details?.GetType().FullName);
-                    if (closed.Details is ModelContextProtocol.Client.StdioClientCompletionDetails stdio)
+                    dump.AppendLine("TYPE: " + cur.GetType().FullName);
+                    dump.AppendLine("MESSAGE: " + cur.Message);
+                    if (cur is ModelContextProtocol.Client.ClientTransportClosedException closed)
                     {
-                        await Console.Error.WriteLineAsync("DEBUG ExitCode: " + stdio.ExitCode);
-                        await Console.Error.WriteLineAsync("DEBUG ProcessId: " + stdio.ProcessId);
+                        dump.AppendLine("Details type: " + closed.Details?.GetType().FullName);
+                        if (closed.Details is ModelContextProtocol.Client.StdioClientCompletionDetails stdio)
+                        {
+                            dump.AppendLine("ExitCode: " + stdio.ExitCode);
+                            dump.AppendLine("ProcessId: " + stdio.ProcessId);
+                        }
                     }
                 }
             }
+
+            await Task.Delay(500, TestContext.Current.CancellationToken);
         }
+
+        Assert.Fail(dump.ToString());
     }
 
     [Fact]
