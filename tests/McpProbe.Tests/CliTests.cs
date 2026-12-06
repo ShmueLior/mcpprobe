@@ -539,6 +539,41 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task DEBUG_DumpExitCodeDetails()
+    {
+        SkipWithoutPosixShell();
+        var options = new ModelContextProtocol.Client.StdioClientTransportOptions
+        {
+            Name = "debug",
+            Command = "sh",
+            Arguments = new List<string> { "-c", "exit 3" },
+            StandardErrorLines = _ => { },
+        };
+        var transport = new ModelContextProtocol.Client.StdioClientTransport(options);
+        try
+        {
+            await ModelContextProtocol.Client.McpClient.CreateAsync(transport, cancellationToken: TestContext.Current.CancellationToken);
+        }
+        catch (Exception ex)
+        {
+            for (var cur = ex; cur is not null; cur = cur.InnerException)
+            {
+                await Console.Error.WriteLineAsync("DEBUG TYPE: " + cur.GetType().FullName);
+                await Console.Error.WriteLineAsync("DEBUG MESSAGE: " + cur.Message);
+                if (cur is ModelContextProtocol.Client.ClientTransportClosedException closed)
+                {
+                    await Console.Error.WriteLineAsync("DEBUG Details type: " + closed.Details?.GetType().FullName);
+                    if (closed.Details is ModelContextProtocol.Client.StdioClientCompletionDetails stdio)
+                    {
+                        await Console.Error.WriteLineAsync("DEBUG ExitCode: " + stdio.ExitCode);
+                        await Console.Error.WriteLineAsync("DEBUG ProcessId: " + stdio.ProcessId);
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
     public async Task Stdio_ServerThatExitsSilently_FailsWithoutWaitingLong()
     {
         SkipWithoutPosixShell();
