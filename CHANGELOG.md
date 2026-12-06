@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- HTTP connection-level failures against `--http` (connection refused, a DNS lookup failure, a redirect to an unreachable target) now print a wrapped `error:` message naming the URL and suggesting a next step, instead of a bare .NET exception. HTTP status errors (401/403/404/500) are unchanged. Exit code stays 2.
+
 ## [1.0.0-rc.1] - 2026-12-06
 
 This is the first 1.0 release candidate. A stable 0.7.0 was skipped. Install still needs `--prerelease`, or an exact version.
