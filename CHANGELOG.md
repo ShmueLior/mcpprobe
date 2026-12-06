@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.0.0-rc.1] - 2026-12-06
+
+This is the first 1.0 release candidate. A stable 0.7.0 was skipped. Install still needs `--prerelease`, or an exact version.
+
 ### Added
 
 - Elicitation assertions: `McpProbeHostOptions.EnableElicitation` (default `false`) installs an `ElicitationScript` as the in-memory client's elicitation handler. Script an accept, decline or cancel answer (or a callback with `RespondWith`) with `probe.Elicitation`, then assert on the request or that a call did not elicit with `McpAssert.That(probe.Elicitation)`. A call that elicits with no queued answer throws instead of auto-cancelling.
