@@ -83,7 +83,14 @@ public static partial class ToolLinter
     {
         var value = rune.Value;
 
-        if (value is 0x200B or 0x200E or 0x200F)
+        // Benign bidi marks: common in ordinary Hebrew/Arabic text, not a Trojan Source vector on their own.
+        // U+200E LRM, U+200F RLM, U+061C ALM are allow-listed; bidi overrides/embeddings/isolates below are not.
+        if (value is 0x200E or 0x200F or 0x061C)
+        {
+            return false;
+        }
+
+        if (value is 0x200B)
         {
             return true;
         }
@@ -145,8 +152,6 @@ public static partial class ToolLinter
         0x200B => "ZERO WIDTH SPACE",
         0x200C => "ZERO WIDTH NON-JOINER",
         0x200D => "ZERO WIDTH JOINER",
-        0x200E => "LEFT-TO-RIGHT MARK",
-        0x200F => "RIGHT-TO-LEFT MARK",
         0x202A => "LEFT-TO-RIGHT EMBEDDING",
         0x202B => "RIGHT-TO-LEFT EMBEDDING",
         0x202C => "POP DIRECTIONAL FORMATTING",

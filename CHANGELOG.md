@@ -28,6 +28,7 @@ All notable changes to this project are documented here. The format is based on
 ### Fixed
 
 - `docs/compatibility.md` listed sampling as "not covered yet" in both the library and page-level sections, even though sampling assertions shipped earlier in this release. Sampling now has a stable-surface row alongside elicitation, and both stale paragraphs are gone.
+- MCPP029 no longer flags the benign bidi marks U+200E (LEFT-TO-RIGHT MARK), U+200F (RIGHT-TO-LEFT MARK) and U+061C (ARABIC LETTER MARK), which occur in ordinary Hebrew and Arabic text. Bidi overrides, embeddings and isolates (U+202A-U+202E, U+2066-U+2069) are still flagged.
 
 ## [0.6.1-preview] - 2026-12-04
 

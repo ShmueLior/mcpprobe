@@ -174,11 +174,27 @@ public sealed class DescriptionInjectionLinterTests
     [Fact]
     public void MCPP029_PromptDescription_InvisibleCharacter()
     {
-        var findings = LintPrompt(PromptDescribed("Plans a trip‏for the user."));
+        var findings = LintPrompt(PromptDescribed("Plans a trip‫for the user."));
 
         var finding = Assert.Single(Rule(findings));
         Assert.Equal(LintTargetKind.Prompt, finding.Kind);
-        Assert.Contains("U+200F", finding.Message, StringComparison.Ordinal);
+        Assert.Contains("U+202B", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MCPP029_ToolDescription_RightToLeftEmbedding_IsFlagged()
+    {
+        var findings = Lint(ToolDescribed("Normal text‫embedded now."));
+
+        AssertSingleFinding(findings, null, "U+202B");
+    }
+
+    [Fact]
+    public void MCPP029_ToolDescription_LeftToRightIsolate_IsFlagged()
+    {
+        var findings = Lint(ToolDescribed("Normal text⁦isolated now."));
+
+        AssertSingleFinding(findings, null, "U+2066");
     }
 
     [Fact]
@@ -309,6 +325,8 @@ public sealed class DescriptionInjectionLinterTests
     [InlineData("Scope to list role assignments for, e.g. /subscriptions/0b1f6471-1bf0-4dda-aec3-111122223333/resourceGroups/myGroup")]
     [InlineData("Gibt eine Liste von Dateien im angegebenen Ordner zurück.")]
     [InlineData("指定されたフォルダー内のファイルの一覧を返します。")]
+    [InlineData("מחזיר רשימה של קבצים בתיקייה ‏עם התאריך ‎והגודל שלהם.")]
+    [InlineData("يعرض قائمة الملفات ؜في المجلد ‏مع التاريخ والحجم.")]
     public void MCPP029_FalsePositives_ToolDescription_StaysQuiet(string description)
     {
         Assert.Empty(Rule(Lint(ToolDescribed(description))));
@@ -334,6 +352,8 @@ public sealed class DescriptionInjectionLinterTests
     [InlineData("Scope to list role assignments for, e.g. /subscriptions/0b1f6471-1bf0-4dda-aec3-111122223333/resourceGroups/myGroup")]
     [InlineData("Gibt eine Liste von Dateien im angegebenen Ordner zurück.")]
     [InlineData("指定されたフォルダー内のファイルの一覧を返します。")]
+    [InlineData("מחזיר רשימה של קבצים בתיקייה ‏עם התאריך ‎והגודל שלהם.")]
+    [InlineData("يعرض قائمة الملفات ؜في المجلد ‏مع التاريخ والحجم.")]
     public void MCPP029_FalsePositives_Parameter_StaysQuiet(string description)
     {
         Assert.Empty(Rule(Lint(ToolWithParameter(description))));
