@@ -3,6 +3,7 @@ using System.Globalization;
 using McpProbe.Internal;
 using McpProbe.Linting;
 using McpProbe.Snapshots;
+using ModelContextProtocol.Client;
 
 namespace McpProbe.Cli;
 
@@ -480,8 +481,39 @@ internal static class CliApp
             }
         }
 
+        AppendMissingExitCode(ex, messages);
+
         return string.Join(" ", messages.Select(m => m.TrimEnd('.') + "."));
     }
+
+    /// <summary>
+    /// The SDK only appends "(exit code: N)" to a stdio server's "process exited unexpectedly" message when the
+    /// server also wrote to stderr, even though it always captures the exit code in
+    /// <see cref="ClientTransportClosedException.Details"/>. Append it ourselves when the SDK didn't: the exit code
+    /// is known somewhere in the exception chain but none of the messages already name it. Also add the signal
+    /// number when the exit code follows Unix's convention for a process killed by one.
+    /// </summary>
+    private static void AppendMissingExitCode(Exception ex, List<string> messages)
+    {
+        if (messages.Any(m => m.Contains("exit code:", StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is ClientTransportClosedException { Details: StdioClientCompletionDetails { ExitCode: { } exitCode } })
+            {
+                messages[0] = $"{messages[0].TrimEnd('.')} ({ExitCodeSuffix(exitCode)})";
+                return;
+            }
+        }
+    }
+
+    private static string ExitCodeSuffix(int exitCode) =>
+        !OperatingSystem.IsWindows() && exitCode is > 128 and <= 128 + 64
+            ? $"exit code: {exitCode}, signal: {exitCode - 128}"
+            : $"exit code: {exitCode}";
 
     /// <summary>Error messages can carry server text; keep the line breaks, escape everything else.</summary>
     internal static string PrintableLines(string message) =>
