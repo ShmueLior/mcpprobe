@@ -137,7 +137,11 @@ public sealed class ToolSurfaceComparerRefTests
 
         // The SDK puts "items":{} next to some refs; it must not hide the referenced items schema.
         Assert.False(Compare(Schema(""), Schema(""","items":{}""")).HasChanges);
-        var gap = Assert.Single(Compare(Schema(""), Schema(""","anyOf":[{"type":"object"}]""")).Changes);
+
+        // A sibling "anyOf" with a single branch that's itself a no-op (the referenced target is already
+        // type:"object") is merged like any other single-branch combinator - see ToolSurfaceComparerCombinatorTests.
+        Assert.False(Compare(Schema(""), Schema(""","anyOf":[{"type":"object"}]""")).HasChanges);
+        var gap = Assert.Single(Compare(Schema(""), Schema(""","patternProperties":{"^x":{}}""")).Changes);
         Assert.Equal((ToolSurfaceChangeKind.KeywordChanged, "input.home"), (gap.Kind, gap.Path));
     }
 

@@ -135,7 +135,7 @@ public Task Tool_surface_matches_snapshot() =>
    - **Non-breaking changes pass**: added tools, optional parameters, descriptions, annotations, widened types, looser input constraints. They are in the returned `ToolSurfaceDiff`, and `SnapshotOptions.Log` gets a report (for example `Log = output.WriteLine` with xUnit's `ITestOutputHelper`).
    - Local `$ref`s (`#/$defs/...`, `#/definitions/...`, and the `#/properties/...` refs the C# SDK emits for recursive types) are followed, so a change inside a referenced schema is classified like an inline one.
    - Schema-valued `additionalProperties` (and `unevaluatedProperties`, `additionalItems`, `unevaluatedItems`) are compared like nested schemas, at paths such as `input.meta[additionalProperties]`.
-   - Schema keywords McpProbe doesn't classify yet (such as `allOf`, `anyOf` or `oneOf`) are reported as non-breaking, marked "review by hand".
+   - `allOf`, `anyOf` and `oneOf` are classified like inline schemas: an `allOf` that merges without conflict is flattened into the parent, and `anyOf`/`oneOf` alternatives are matched between baseline and current. A merge conflict, an ambiguous match, or a case listed under [Limitations](#limitations) still falls back to a non-breaking `KeywordChanged`, marked "review by hand".
 3. On a failure, the current surface is written to `mcp-tools.received.json`. Add `*.received.json` to your `.gitignore` so those files aren't committed. To accept the change, run with `MCPPROBE_UPDATE_SNAPSHOTS=1` (or set `SnapshotOptions.Update`), review the diff in git, and commit.
 
 On CI (`CI` or `TF_BUILD` set), a missing snapshot is not created: the test fails. Set `SnapshotOptions.FailOnNonBreakingChanges` to fail on every change.
@@ -534,7 +534,7 @@ A tool's `_meta` field is stored when the server declares it, and omitted when t
 
 - For what's expected to stay stable going into 1.0 versus what may still change, see [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md).
 - Only local `$ref`s are followed. Remote refs, `$anchor`/`$id` refs and `$dynamicRef` are compared as plain keywords, and so is `$defs` when such a ref is present.
-- `allOf`, `anyOf` and `oneOf` aren't walked; changes inside them are reported as unclassified keyword changes.
+- `allOf`, `anyOf` and `oneOf` are walked and classified, but some shapes still fall back to an unclassified, non-breaking `KeywordChanged` ("review by hand"): an `allOf` merge conflict with a differing branch count, an `anyOf`/`oneOf` match with unmatched branches left ambiguous on both sides, a `oneOf` branch added that isn't provably disjoint from the existing ones, `anyOf` and `oneOf` on the same schema, `not`/`if`/`then`/`else`/`dependentSchemas`/`unevaluated*` keywords inside a branch, the OpenAPI `discriminator` keyword itself, and nesting, branch counts or `$ref` expansions past the caps used elsewhere in the comparer.
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
 - Snapshots cover the tool surface, including icons and `_meta`. They do not include prompts, resources, resource templates, or the Tasks `execution` field, so a change there is not reported by `diff`.
 - The test suite in this repo uses xUnit v3. CI also packs the library and runs the quickstart as a smoke test against that package with NUnit 4, MSTest 4 and TUnit, to catch breaks for users of those frameworks.

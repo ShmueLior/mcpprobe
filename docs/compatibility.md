@@ -176,9 +176,11 @@ says in [JSON and SARIF output](https://github.com/ShmueLior/mcpprobe/blob/main/
 The README's [Limitations](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#limitations) section is the source of truth; in short:
 
 - Only local `$ref`s are followed in schema comparison; remote and dynamic refs are compared as plain keywords.
-- Snapshot diff does not walk `allOf`, `anyOf`, or `oneOf`; a change inside one is reported as an unclassified,
-  non-breaking change to review by hand. (Lint's MCPP008 is different: it unions `allOf` branches when
-  checking `required` against `properties`.)
+- Snapshot diff walks and classifies `allOf`, `anyOf`, and `oneOf`, but some shapes (a merge conflict with a
+  differing branch count, an ambiguous branch match, a non-disjoint `oneOf` addition, `anyOf` and `oneOf` on the
+  same schema, and a few other cases listed in the README) still fall back to an unclassified, non-breaking
+  change to review by hand. (Lint's MCPP008 is different: it unions `allOf` branches when checking `required`
+  against `properties`.)
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
 - Snapshots cover the tool surface only, including icons and `_meta`, not prompts, resources, resource templates,
   or the Tasks `execution` field.

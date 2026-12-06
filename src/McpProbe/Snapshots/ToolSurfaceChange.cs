@@ -75,7 +75,8 @@ public enum ToolSurfaceChangeKind
 
     /// <summary>
     /// A bound (<c>minimum</c>, <c>maxLength</c>, <c>minItems</c> and so on), <c>multipleOf</c>, <c>pattern</c>, <c>format</c>,
-    /// <c>uniqueItems</c>, <c>const</c> or <c>additionalProperties</c> (and its siblings) changed.
+    /// <c>uniqueItems</c>, <c>const</c> or <c>additionalProperties</c> (and its siblings) changed, or an <c>allOf</c>,
+    /// <c>anyOf</c> or <c>oneOf</c> branch was added or removed (a merged-in constraint, in the <c>allOf</c> case).
     /// </summary>
     ConstraintChanged,
 
