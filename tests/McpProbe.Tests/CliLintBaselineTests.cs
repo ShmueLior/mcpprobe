@@ -5,6 +5,7 @@ using static McpProbe.Tests.TestSupport.SchemaTools;
 
 namespace McpProbe.Tests;
 
+[Collection(nameof(StdioChildProcessGroup))]
 public sealed class CliLintBaselineTests : IDisposable
 {
     private readonly TempDirectory _dir = new();

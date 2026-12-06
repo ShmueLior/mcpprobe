@@ -11,6 +11,7 @@ using WeatherServer;
 
 namespace McpProbe.Tests;
 
+[Collection(nameof(StdioChildProcessGroup))]
 public sealed class CliAuthEnvTests : IDisposable
 {
     private readonly List<string> _variables = [];
