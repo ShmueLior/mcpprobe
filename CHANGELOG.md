@@ -3,7 +3,9 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-06
+
+1.0.0 is the first stable release. The public API and rule IDs listed in `docs/compatibility.md` are now covered by semver: breaking changes only in a major version.
 
 ### Fixed
 

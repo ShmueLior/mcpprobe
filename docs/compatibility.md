@@ -1,11 +1,12 @@
 # Compatibility
 
-McpProbe 1.0.0-rc.1 is a release candidate. The public API and rule IDs on this page are what we intend to keep for 1.0. A breaking change is still possible before 1.0 if a real problem shows up. This page covers the public library API, the CLI commands and flags, the file formats, and the GitHub Action and Azure Pipelines inputs, split into what is meant to stay stable through 1.0.0 and what may still move.
+McpProbe 1.0.0 is the first stable release. The public API and rule IDs on this page follow semver from here:
+breaking changes only in a major version. This page covers the public library API, the CLI commands and flags,
+the file formats, and the GitHub Action and Azure Pipelines inputs, split into what is stable, what is not
+covered by semver at all, and what each surface's own stability rules mean.
 
-`PublicAPI.Shipped.txt` holds nothing but the `#nullable enable` header; everything public is still in
-`PublicAPI.Unshipped.txt`. Nothing has formally shipped, so "stable" below means "we don't plan to change this
-on purpose before 1.0", not "frozen". Moving entries into `Shipped.txt` at the 1.0 release is a separate piece
-of work.
+`PublicAPI.Shipped.txt` holds the full public surface as of 1.0.0. A later addition goes into
+`PublicAPI.Unshipped.txt` until its own release ships it.
 
 ## What "stable" means here
 
@@ -22,15 +23,16 @@ Per surface:
 Never a contract, at any version: human-readable text such as failure messages, CLI help text, and the text or
 HTML reports. Anything internal (not in the README or this page) is not a contract either.
 
-## Staying safe until 1.0.0
+## Staying safe when you upgrade
 
-- Pin an exact package, CLI, and Action version. Do not float `@main` or an unpinned `@v0`; see the README's
-  [GitHub Actions](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#github-actions) section.
+- Pin an exact package, CLI, and Action version. Do not float `@main` or an unpinned `@v0`/`@v1`; see the
+  README's [GitHub Actions](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#github-actions) section.
 - Read the CHANGELOG's "Changed" and "Removed" sections before bumping, not just "Added".
 - Keep a committed [lint baseline](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#lint-baseline), or turn a specific rule off with `--rule MCPP0xx=none`, to adopt a new rule on your own schedule instead of having it fail CI the day you upgrade.
-- If one of the library items under "may change" below is renamed before 1.0, the old name stays available
-  through an `[Obsolete]` forwarder for at least one preview release, so a rename is a build warning, not a
-  hard break. CLI flags and Action/Pipelines inputs are versioned differently: see those sections.
+- If a stable library member is renamed in a later 1.x release, the old name stays available through an
+  `[Obsolete]` forwarder for the rest of the 1.x line, so a rename is a build warning, not a hard break. The old
+  name is removed only in a major version. CLI flags and Action/Pipelines inputs are versioned differently: see
+  those sections.
 
 ## Library surface
 
@@ -49,30 +51,28 @@ bump may force a matching signature change in McpProbe; that would be called out
 | Exceptions | `McpProbeAssertionException`, `McpProbeSnapshotException` |
 | Snapshot verify | `ToolSnapshot.Verify`/`VerifyAsync`/`GetReceivedPath`/`DefaultFileName`, `McpProbeHost.VerifyToolSnapshotAsync`, `SnapshotOptions` |
 | Snapshot model | `ToolSurface`, `ToolContract`, `ToolContractAnnotations`, `IconContract`. New optional properties may be added. |
-| Diff | `ToolSurfaceComparer.Compare` (including the overload that takes a `toolNameFilters` collection), `ToolSurfaceDiff` (including `.SuggestedVersionBump`), `ToolSurfaceChange`, `ChangeSeverity`, `SuggestedVersionBump`. The API shape is settled, but breaking-change *classification* (and so the suggested bump) can get more precise over time (see "may still change"). `ToolSurfaceDiff.ToJson()`'s `summary.suggestedVersionBump` is a new, optional field in report format 1 (see "Files and machine-readable output" below: new fields are additive and don't bump `formatVersion`). |
+| Diff | `ToolSurfaceComparer.Compare` (including the overload that takes a `toolNameFilters` collection), `ToolSurfaceDiff` (including `.SuggestedVersionBump`), `ToolSurfaceChange`, `ChangeSeverity`, `SuggestedVersionBump`. The API shape is settled; breaking-change *classification* (and so the suggested bump) can still get more precise over time, called out under "Changed" in the CHANGELOG. `ToolSurfaceDiff.ToJson()`'s `summary.suggestedVersionBump` is a new, optional field in report format 1 (see "Files and machine-readable output" below: new fields are additive and don't bump `formatVersion`). |
 | Lint core options | `LintOptions.Strict`, `FailOn`, `Severities`, `Suppressions`, `Baseline`, `CheckNestedParameters`, `LintResources`, `ToolNameFilters` |
 | Lint results | `LintReport`, `LintFinding`, `LintSeverity`, `LintTargetKind` |
 | Suppressions and baselines | `LintSuppression`, `LintBaseline`, `LintBaselineEntry` |
 | Rule catalog | `LintRule`, `LintRules.All`, and the 28 static `LintRules.*` fields. Rule ids and field names are stable; a rule's title text may be reworded. |
 | Target frameworks | net8.0 and net10.0 |
+| Linting entry points | `McpProbeHost.LintToolsAsync`, `ToolLinter` and its static `Lint(...)` overloads, `LintListedContracts`. The names are tool-biased (they also run the prompt and resource-template rules), but the names themselves are stable for the 1.x line. |
+| Finding/suppression name fields | `LintFinding.ToolName`, `LintBaselineEntry.ToolName`, `LintSuppression.ToolPattern`. These also hold prompt and resource names, not just tool names, but the field names are stable for the 1.x line. |
+| Description-length options | `LintOptions.MinToolDescriptionLength`, `MinToolDescriptionWords`. Despite the name, these also set the MCPP018 threshold for prompt descriptions; the names are stable for the 1.x line. |
 
 `ToolSurfaceChangeKind` is stable as an enum, but it gets new members over time (`IconsChanged = 15` was added
 in 0.6.0); code that switches on it should handle an unrecognized value rather than assume the set is closed.
 
-### May change
+### Not covered by semver
+
+A handful of items can change in a minor or patch release even though their names are stable, because what
+they cover is inherently open-ended:
 
 | Item | Why |
 |---|---|
-| `McpProbeHost.LintToolsAsync` | Named after tools, but also runs the prompt and resource-template rules. A rename to a kind-neutral name is on the table before 1.0. |
-| `ToolLinter` and its static `Lint(...)` overloads | Same naming concern; also covers prompts and resource templates. |
-| `LintListedContracts` | The newer shape for passing listed prompts/resources/resource templates into `ToolLinter.Lint`; still settling. |
-| `LintFinding.ToolName`, `LintBaselineEntry.ToolName`, `LintSuppression.ToolPattern` | These already hold prompt and resource names too, not just tool names. May be renamed to something kind-neutral. |
-| `LintOptions.MinToolDescriptionLength`, `MinToolDescriptionWords` | Despite the name, these also set the MCPP018 threshold for prompt descriptions. May be renamed, or split into a tool-specific and a shared option. |
-| `DestructiveNameTokens`, `PayloadContextTokens`, `StructuredOutputCues`, `VagueParameterNames` | Property names are stable; their default contents are tuning knobs and may grow. |
-| Positional record constructors and `Deconstruct` on `LintFinding`, `LintRule`, `LintSuppression`, `LintBaselineEntry`, `ToolSurfaceChange`, `ToolContractAnnotations` | A new field can become a new positional parameter, changing the constructor and `Deconstruct` shape. Prefer reading the named properties over positional deconstruction if you want to be insulated from this. |
-
-A rename among these keeps the old name available via `[Obsolete]` for at least one preview release, per the
-policy above.
+| `DestructiveNameTokens`, `PayloadContextTokens`, `StructuredOutputCues`, `VagueParameterNames` | Property names are stable; their default contents are tuning knobs for lint heuristics and may grow in a minor release. |
+| Positional record constructors and `Deconstruct` on `LintFinding`, `LintRule`, `LintSuppression`, `LintBaselineEntry`, `ToolSurfaceChange`, `ToolContractAnnotations` | A new field can become a new positional parameter, changing the constructor and `Deconstruct` shape. Use the named properties instead of positional deconstruction if you want to be insulated from this. |
 
 ## CLI (`mcpprobe`)
 
@@ -117,15 +117,14 @@ New optional fields may be added to any of these without a version bump, unless 
 
 - Rule ids MCPP001 through MCPP029 keep their meaning and are never reused for a different check. Severity
   names (`none`, `info`, `warning`, `error`) are stable.
-- A rule's default severity, and which rules run by default, can change before 1.0, and would be called out
-  under "Changed" in the CHANGELOG. The heuristics behind MCPP007, MCPP013, MCPP014, and MCPP023 (the token
+- A rule's default severity, and which rules run by default, can change in a minor release, and would be called
+  out under "Changed" in the CHANGELOG. The heuristics behind MCPP007, MCPP013, MCPP014, and MCPP023 (the token
   lists that decide what counts as vague, destructive, or a structured-output cue) can also be tuned.
-- New rules (MCPP030 and up) can appear in a preview release and start producing findings.
-- **This continues after 1.0 too: a new default-on lint rule can still ship in a minor release.** If you don't
-  want that to surprise your CI, pin the package, CLI, and Action version, and keep a lint baseline committed
-  so you adopt new rules on your own schedule rather than failing a build the day you upgrade.
-- `McpProbeHost.LintToolsAsync` and `ToolLinter.Lint` are listed under "may change" in the library section
-  above because of their tool-specific naming, not because the rules they run are unstable.
+- New rules (MCPP030 and up) can appear in a minor release and start producing findings. If you don't want that
+  to surprise your CI, pin the package, CLI, and Action version, and keep a lint baseline committed so you
+  adopt new rules on your own schedule rather than failing a build the day you upgrade.
+- `McpProbeHost.LintToolsAsync` and `ToolLinter.Lint` have tool-biased names (see the library section above)
+  because of how they grew, not because the rules they run are unstable.
 
 ## GitHub Action and Azure Pipelines
 
@@ -143,7 +142,7 @@ newer than 0.6.1-preview; pin your `version` input accordingly if you use it.
 Also stable: passing exactly one of `stdio`, `http`, or `from-file`; `report` being a directory, not a file,
 that gets `lint.html` and/or `diff.html` written into it; `version` defaulting to the same version as the
 tag's own package (enforced by `action/check-version.sh`); and the tag policy, exact tags only, no floating
-`@main` or an unpinned `@v0`/`@v1` until 1.0.
+`@main` or an unpinned `@v0`/`@v1`.
 
 The Azure Pipelines template (`templates/azure-pipelines/mcpprobe.yml`) mirrors the Action with camelCase
 parameter names: `stdio`, `http`, `fromFile`, `baseline`, `header`, `bearerEnv`, `headerEnv`, `env`, `cwd`,
