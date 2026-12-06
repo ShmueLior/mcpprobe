@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format is based on
 - HTML reports from lint and diff now show counts by severity and rule (lint) or by impact and kind (diff), group rows with the most severe first, use readable change kind names, keep the table header visible while scrolling, and use the full page width.
 - The README status line and Limitations section link to the compatibility page. The "API may change before 1.0" note stays until 1.0.0.
 
+### Fixed
+
+- `docs/compatibility.md` listed sampling as "not covered yet" in both the library and page-level sections, even though sampling assertions shipped earlier in this release. Sampling now has a stable-surface row alongside elicitation, and both stale paragraphs are gone.
+
 ## [0.6.1-preview] - 2026-12-04
 
 ### Changed
