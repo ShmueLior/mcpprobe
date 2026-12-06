@@ -16,14 +16,14 @@ A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SD
 
 Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8 and .NET 10, on ModelContextProtocol 2.4.0.
 
-> Status: 1.0.0-rc.1 on NuGet. This is a release candidate. The public surface in the [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md) page is meant to stay stable through 1.0.0, but an rc can still change if soak finds a problem.
+> Status: 1.0.0 on NuGet, the first stable release. The public surface in the [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md) page follows semver from here.
 
 ![mcpprobe CLI: snapshot a server, lint it, then catch a breaking tool-surface change](docs/demo.gif)
 
 ## Quickstart
 
 ```bash
-dotnet add package McpProbe --prerelease
+dotnet add package McpProbe --version 1.0.0
 ```
 
 <!-- quickstart-snippet:start -->
@@ -275,7 +275,7 @@ In code: `new LintOptions { Baseline = LintBaseline.Load("mcpprobe-lint-baseline
 Write a snapshot once and commit it, then check it in CI:
 
 ```bash
-dotnet tool install --global McpProbe.Cli --version 1.0.0-rc.1
+dotnet tool install --global McpProbe.Cli --version 1.0.0
 
 mcpprobe snapshot --stdio "dotnet run --project src/MyServer" --out mcp-tools.json
 mcpprobe diff     --stdio "dotnet run --project src/MyServer" --baseline mcp-tools.json
@@ -297,7 +297,7 @@ To check only some tools, pass `--tool <pattern>` to `diff` or `lint`. Repeat th
 
 `lint` and `diff` take `--format text|json|sarif` to choose what goes to stdout. The default is `text`, so nothing changes unless you pass the flag. `--format json` writes the [McpProbe report format](docs/mcpprobe-report.schema.json) (format 1): a summary with counts, then the findings or changes. For title and description changes, a diff change also has `before` and `after`. `--format sarif` writes a [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) log.
 
-`diff` also suggests a semver bump: `major` when there's any breaking change or an unclassified schema keyword changed (`KeywordChanged`, for example a changed `anyOf`, `allOf` or `oneOf`, since McpProbe can't tell whether that's breaking), `minor` when a tool or an optional property was added (and nothing breaking or unclassified changed), `patch` for other non-breaking changes such as a description edit, `none` when the tool surface is unchanged. It's in the text report, in `summary.suggestedVersionBump` in the JSON, and in the HTML summary; SARIF is unchanged. It's based only on the tool surface, not your server's actual package version, so it's a suggestion to check, not a value to script against blindly. Before `1.0.0`, treat it as advisory: breaking changes are expected during `0.x` development.
+`diff` also suggests a semver bump: `major` when there's any breaking change or an unclassified schema keyword changed (`KeywordChanged`, for example a changed `anyOf`, `allOf` or `oneOf`, since McpProbe can't tell whether that's breaking), `minor` when a tool or an optional property was added (and nothing breaking or unclassified changed), `patch` for other non-breaking changes such as a description edit, `none` when the tool surface is unchanged. It's in the text report, in `summary.suggestedVersionBump` in the JSON, and in the HTML summary; SARIF is unchanged. It's based only on the tool surface, not your server's actual package version, so it's a suggestion to check, not a value to script against blindly.
 
 `--sarif <file>` is the SARIF version of `--report`: it writes the SARIF file and leaves stdout and the exit code alone. You can combine it with `--format` and `--report`. Like `--report`, nothing is written on a usage or connection error (exit `2`).
 
@@ -353,7 +353,7 @@ This is the .NET / NuGet McpProbe Action from [`ShmueLior/mcpprobe`](https://git
 
 The `McpProbe tool surface check` Action installs the same `McpProbe.Cli` version as the tag you pin, then runs `diff` and `lint`. It needs `actions/checkout`, `actions/setup-dotnet` (a .NET 8 or .NET 10 SDK), and your server already built. Reports go to the job summary.
 
-Pin an exact release tag that includes the Action (0.3.0-preview or later), for example `ShmueLior/mcpprobe@v1.0.0-rc.1`. Do not pin `@main`. There is no supported floating `@v0` or `@v1` tag until 1.0.
+Pin an exact release tag that includes the Action (0.3.0-preview or later), for example `ShmueLior/mcpprobe@v1.0.0`. Do not pin `@main`. There is no supported floating `@v0` or `@v1` tag.
 
 ```yaml
 name: CI
@@ -378,7 +378,7 @@ jobs:
             10.0.x
       - run: dotnet build -c Release
       - name: Check MCP tool surface
-        uses: ShmueLior/mcpprobe@v1.0.0-rc.1
+        uses: ShmueLior/mcpprobe@v1.0.0
         with:
           stdio: dotnet run --no-build --project src/MyServer -c Release
           baseline: mcp-tools.json
@@ -390,7 +390,7 @@ Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are 
 
 ```yaml
       - name: Check MCP tool surface
-        uses: ShmueLior/mcpprobe@v1.0.0-rc.1
+        uses: ShmueLior/mcpprobe@v1.0.0
         with:
           http: https://example.test/mcp
           bearer-env: MCP_TOKEN
@@ -425,7 +425,7 @@ Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are 
 | `lint-baseline` | empty | Path to a lint baseline written by 'mcpprobe lint --write-baseline'. Findings in it don't fail lint. Not the snapshot (that is baseline). Overrides baseline in mcpprobe.json. Requires a CLI that has lint --baseline. |
 | `transport` | empty | Pin the HTTP transport: auto, streamable-http, or sse. Only used with http. Leave empty to use the CLI default (auto). |
 | `report` | empty | Directory where HTML reports are written (lint.html and/or diff.html). This input is a directory, not a file; the CLI --report flag takes a file. Leave empty to skip writing HTML files. Requires a CLI that has --report. |
-| `version` | `1.0.0-rc.1` | Exact McpProbe.Cli version to install. Defaults to the same version as this repository's package. Do not set this to latest. |
+| `version` | `1.0.0` | Exact McpProbe.Cli version to install. Defaults to the same version as this repository's package. Do not set this to latest. |
 | `source` | empty | If set, the only NuGet source used to install McpProbe.Cli (a folder of nupkgs, or a feed URL). Use this to install a just-packed build in CI. |
 
 None of the inputs is marked required in `action.yml`. The wrapper still needs exactly one of `stdio`, `http`, or `from-file`.
@@ -453,7 +453,7 @@ None of the inputs is marked required in `action.yml`. The wrapper still needs e
 ```yaml
       - name: Check MCP tool surface
         id: mcpprobe
-        uses: ShmueLior/mcpprobe@v1.0.0-rc.1
+        uses: ShmueLior/mcpprobe@v1.0.0
         with:
           stdio: dotnet run --no-build --project src/MyServer -c Release
           baseline: mcp-tools.json
@@ -477,7 +477,7 @@ resources:
       type: github
       name: ShmueLior/mcpprobe
       endpoint: GitHub
-      ref: refs/tags/v1.0.0-rc.1
+      ref: refs/tags/v1.0.0
 
 steps:
   - checkout: self
@@ -510,7 +510,7 @@ If you cannot reference the GitHub repo, install the tool and run the same comma
 - script: |
     set -euo pipefail
     tool_path="$(Agent.TempDirectory)/mcpprobe-cli"
-    dotnet tool install McpProbe.Cli --tool-path "$tool_path" --version 1.0.0-rc.1
+    dotnet tool install McpProbe.Cli --tool-path "$tool_path" --version 1.0.0
     export PATH="$tool_path:$PATH"
     mcpprobe diff --stdio "dotnet run --no-build --project src/MyServer -c Release" --baseline mcp-tools.json
     mcpprobe lint --stdio "dotnet run --no-build --project src/MyServer -c Release"

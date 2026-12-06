@@ -29,7 +29,6 @@ public sealed class ToolSurfaceDiff
     /// keyword changed (<see cref="ToolSurfaceChangeKind.KeywordChanged"/>, since McpProbe can't tell whether it's breaking,
     /// for example a changed <c>anyOf</c>, <c>allOf</c> or <c>oneOf</c>), minor when a tool or an optional property was added
     /// (and nothing breaking or unclassified changed), patch for other non-breaking changes, none when unchanged.
-    /// Before 1.0.0, treat this as advisory: breaking changes are expected during 0.x development.
     /// </summary>
     public SuggestedVersionBump SuggestedVersionBump
     {
