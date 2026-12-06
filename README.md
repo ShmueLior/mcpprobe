@@ -26,20 +26,23 @@ Works with any test framework: failures are plain `McpProbeAssertionException`s.
 dotnet add package McpProbe --prerelease
 ```
 
+<!-- quickstart-snippet:start -->
 ```csharp
 using McpProbe;
 using McpProbe.Assertions;
 using Microsoft.Extensions.DependencyInjection; // WithTools<T>()
 using ModelContextProtocol.Server;
-using System.ComponentModel;
 
 [McpServerToolType]
 public sealed class WeatherTools
 {
     [McpServerTool(Name = "get_forecast", UseStructuredContent = true)]
-    [Description("Gets a daily weather forecast for a city.")]
+    // Fully qualified: NUnit and MSTest each add their own DescriptionAttribute as a global
+    // using, which collides with System.ComponentModel.DescriptionAttribute if you just write
+    // "using System.ComponentModel;" and "[Description(...)]".
+    [System.ComponentModel.Description("Gets a daily weather forecast for a city.")]
     public static Forecast GetForecast(
-        [Description("City name, for example 'Paris'.")] string city)
+        [System.ComponentModel.Description("City name, for example 'Paris'.")] string city)
         => new Forecast(city, "Sunny");
 }
 
@@ -60,6 +63,7 @@ public class WeatherServerTests
     }
 }
 ```
+<!-- quickstart-snippet:end -->
 
 `StartAsync` takes the same `IMcpServerBuilder` you configure in `Program.cs`, so put your `WithTools`/`WithPrompts`/`WithResources` calls in one extension method and share it (see [samples/WeatherServer](samples/WeatherServer)). Register your own services with `McpProbeHostOptions.ConfigureServices`.
 

@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
+    <!-- QuickstartSnippet.cs is the README text verbatim, which has no namespace (as pasted
+         by a customer into a default `dotnet new TUnit` project, where this analyzer is off). -->
+    <NoWarn>$(NoWarn);CA1050</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -6,6 +6,9 @@
     <IsTestProject>true</IsTestProject>
     <EnableMSTestRunner>true</EnableMSTestRunner>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <!-- QuickstartSnippet.cs is the README text verbatim, which has no namespace (as pasted
+         by a customer into a default `dotnet new mstest` project, where this analyzer is off). -->
+    <NoWarn>$(NoWarn);CA1050</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,6 +16,12 @@
     <PackageReference Include="McpProbe" VersionOverride="$(McpProbePackedVersion)" />
     <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Matches the global using `dotnet new mstest` adds, so QuickstartSnippet.cs compiles
+         under the same conditions as a customer's default MSTest project. -->
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
 </Project>

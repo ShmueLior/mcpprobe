@@ -48,6 +48,13 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: bash action/check-version.sh
 
+      - name: Extract the README Quickstart snippet into the framework smoke tests
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          bash tests/SmokeTests/generate-quickstart-snippet.sh nunit tests/SmokeTests/NUnitSmoke/QuickstartSnippet.cs
+          bash tests/SmokeTests/generate-quickstart-snippet.sh mstest tests/SmokeTests/MSTestSmoke/QuickstartSnippet.cs
+          bash tests/SmokeTests/generate-quickstart-snippet.sh tunit tests/SmokeTests/TUnitSmoke/QuickstartSnippet.cs
+
       - name: Smoke test the packed library with NUnit, MSTest and TUnit
         if: matrix.os == 'ubuntu-latest'
         run: |
