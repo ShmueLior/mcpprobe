@@ -205,9 +205,12 @@ public sealed class ToolSurfaceComparerKeywordTests
     }
 
     [Fact]
-    public void Combinators_StayUnclassified()
+    public void Combinators_WithDifferingBranchCountsAndAConflict_StayUnclassified()
     {
-        AssertUnclassified("\"allOf\":[{\"minLength\":1}]", "\"allOf\":[{\"minLength\":2}]");
-        AssertUnclassified("\"anyOf\":[{\"type\":\"string\"}]", "\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]");
+        // Two allOf branches set "minLength" to different values, which conflicts during the merge, and the branch
+        // counts differ between baseline and current, so there's no way to align them pairwise either.
+        AssertUnclassified(
+            "\"allOf\":[{\"minLength\":1}]",
+            "\"allOf\":[{\"minLength\":1},{\"minLength\":2}]");
     }
 }

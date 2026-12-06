@@ -44,7 +44,7 @@ public sealed class SuggestedVersionBumpTests
     {
         var diff = Diff(
             Tool("t", """{"type":"object","properties":{"p":{"type":"string"}}}"""),
-            Tool("t", """{"type":"object","properties":{"p":{"type":"string","anyOf":[{"minLength":1}]}}}"""));
+            Tool("t", """{"type":"object","properties":{"p":{"type":"string","patternProperties":{"^x":{}}}}}"""));
 
         Assert.Contains(diff.Changes, c => c.Kind == ToolSurfaceChangeKind.KeywordChanged);
         Assert.False(diff.HasBreakingChanges);

@@ -19,8 +19,12 @@ namespace McpProbe.Snapshots;
 /// </para>
 /// <para>
 /// Non-breaking: added tools, optional parameters and output properties, description, title, annotation and icon changes,
-/// widened input types and looser input constraints. Other JSON Schema keywords (<c>allOf</c>, <c>anyOf</c>, <c>oneOf</c> and so on) are
-/// reported as <see cref="ToolSurfaceChangeKind.KeywordChanged"/> without being classified.
+/// widened input types and looser input constraints. <c>allOf</c> is flattened into its parent when the branches merge
+/// without conflict, so a change it wraps is classified like an inline one, and a branch added or removed is a tighter
+/// or looser constraint. <c>anyOf</c>/<c>oneOf</c> alternatives are matched between baseline and current, so a widened
+/// union (for example adding a nullable alternative) is non-breaking for inputs and a narrowed one is breaking. A merge
+/// conflict, an ambiguous match, or another JSON Schema keyword this doesn't otherwise handle is reported as
+/// <see cref="ToolSurfaceChangeKind.KeywordChanged"/> without being classified.
 /// </para>
 /// <para>
 /// Local <c>$ref</c>s (<c>#/$defs/...</c>, <c>#/definitions/...</c>, <c>#/properties/...</c>) are followed, so a change inside a
@@ -39,6 +43,12 @@ public static class ToolSurfaceComparer
     // Schemas whose refs fan out (each def used several times by the next) grow exponentially when expanded.
     // Past this many expansions per schema, refs are compared as plain keywords, like before refs were followed.
     private const int MaxRefExpansions = 1000;
+
+    // allOf/anyOf/oneOf past this many branches are reported as an unclassified keyword rather than merged or matched.
+    private const int MaxCombinatorBranches = 64;
+
+    // Nested combinators (allOf inside anyOf inside allOf, and so on) past this depth are left unclassified.
+    private const int MaxCombinatorDepth = 32;
 
     private static readonly HashSet<string> s_handledKeywords = new(StringComparer.Ordinal)
     {
@@ -223,34 +233,50 @@ public static class ToolSurfaceComparer
 
     private static void CompareResolved(Context context, Side side, string path, JsonNode? old, JsonNode? cur)
     {
-        CompareType(context, side, path, old, cur);
-        CompareEnum(context, side, path, old, cur);
-
-        var before = path.Length > 0 ? JsonSchemaReader.GetString(old, "description") : null;
-        var after = path.Length > 0 ? JsonSchemaReader.GetString(cur, "description") : null;
-        if (path.Length > 0 && !string.Equals(before, after, StringComparison.Ordinal))
+        // Refs resolved while flattening allOf or collapsing a single-branch anyOf/oneOf must stay claimed in
+        // context.Expanding for as long as the resulting (possibly self-referencing) schema is being compared,
+        // not just for the merge step itself, or a self/mutually-recursive combinator would unfold forever.
+        var guardedRefs = new List<(string? Old, string? Cur)>();
+        try
         {
-            context.Add(
-                side,
-                path,
-                ToolSurfaceChangeKind.DescriptionChanged,
-                ChangeSeverity.NonBreaking,
-                $"Description of {Describe(side, path)} changed from {QuoteChangedText(before)} to {QuoteChangedText(after)}.",
-                before,
-                after);
+            ApplyCombinators(context, side, path, ref old, ref cur, guardedRefs);
+
+            CompareType(context, side, path, old, cur);
+            CompareEnum(context, side, path, old, cur);
+
+            var before = path.Length > 0 ? JsonSchemaReader.GetString(old, "description") : null;
+            var after = path.Length > 0 ? JsonSchemaReader.GetString(cur, "description") : null;
+            if (path.Length > 0 && !string.Equals(before, after, StringComparison.Ordinal))
+            {
+                context.Add(
+                    side,
+                    path,
+                    ToolSurfaceChangeKind.DescriptionChanged,
+                    ChangeSeverity.NonBreaking,
+                    $"Description of {Describe(side, path)} changed from {QuoteChangedText(before)} to {QuoteChangedText(after)}.",
+                    before,
+                    after);
+            }
+
+            CompareProperties(context, side, path, old, cur);
+
+            var oldItems = JsonSchemaReader.Get(old, "items");
+            var curItems = JsonSchemaReader.Get(cur, "items");
+            if (oldItems is JsonObject || curItems is JsonObject)
+            {
+                CompareSchema(context, side, path + "[]", oldItems as JsonObject, curItems as JsonObject);
+            }
+
+            var classified = CompareConstraints(context, side, path, old, cur);
+            CompareOtherKeywords(context, side, path, old, cur, classified);
         }
-
-        CompareProperties(context, side, path, old, cur);
-
-        var oldItems = JsonSchemaReader.Get(old, "items");
-        var curItems = JsonSchemaReader.Get(cur, "items");
-        if (oldItems is JsonObject || curItems is JsonObject)
+        finally
         {
-            CompareSchema(context, side, path + "[]", oldItems as JsonObject, curItems as JsonObject);
+            foreach (var pair in guardedRefs)
+            {
+                context.Expanding.Remove(pair);
+            }
         }
-
-        var classified = CompareConstraints(context, side, path, old, cur);
-        CompareOtherKeywords(context, side, path, old, cur, classified);
     }
 
     /// <summary>Classifies bounds, <c>multipleOf</c>, <c>pattern</c>, <c>format</c>, <c>uniqueItems</c>, <c>const</c> and the additional/unevaluated keywords; returns the keywords it handled.</summary>
@@ -594,6 +620,808 @@ public static class ToolSurfaceComparer
         }
     }
 
+    // --- allOf / anyOf / oneOf -------------------------------------------------------------------------------
+
+    private readonly record struct MergeResult(JsonObject? Merged, bool Conflict);
+
+    private readonly record struct BranchView(JsonNode? Raw, JsonNode? Resolved, string? RefTarget);
+
+    /// <summary>Flattens <c>allOf</c> into the parent when possible, and matches <c>anyOf</c>/<c>oneOf</c> alternatives, before the regular keyword pipeline runs.</summary>
+    private static void ApplyCombinators(Context context, Side side, string path, ref JsonNode? old, ref JsonNode? cur, List<(string? Old, string? Cur)> guardedRefs)
+    {
+        if (context.CombinatorDepth >= MaxCombinatorDepth)
+        {
+            return;
+        }
+
+        var oldAllOf = JsonSchemaReader.Get(old, "allOf") as JsonArray;
+        var curAllOf = JsonSchemaReader.Get(cur, "allOf") as JsonArray;
+        var oldAnyOf = JsonSchemaReader.Get(old, "anyOf") as JsonArray;
+        var curAnyOf = JsonSchemaReader.Get(cur, "anyOf") as JsonArray;
+        var oldOneOf = JsonSchemaReader.Get(old, "oneOf") as JsonArray;
+        var curOneOf = JsonSchemaReader.Get(cur, "oneOf") as JsonArray;
+        if (oldAllOf is null && curAllOf is null && oldAnyOf is null && curAnyOf is null && oldOneOf is null && curOneOf is null)
+        {
+            return;
+        }
+
+        context.CombinatorDepth++;
+        try
+        {
+            if (oldAllOf is not null || curAllOf is not null)
+            {
+                HandleAllOf(context, side, path, ref old, ref cur, oldAllOf, curAllOf, guardedRefs);
+                oldAnyOf = JsonSchemaReader.Get(old, "anyOf") as JsonArray;
+                curAnyOf = JsonSchemaReader.Get(cur, "anyOf") as JsonArray;
+                oldOneOf = JsonSchemaReader.Get(old, "oneOf") as JsonArray;
+                curOneOf = JsonSchemaReader.Get(cur, "oneOf") as JsonArray;
+            }
+
+            var oldBothUnion = oldAnyOf is not null && oldOneOf is not null;
+            var curBothUnion = curAnyOf is not null && curOneOf is not null;
+            if (!oldBothUnion && !curBothUnion && (oldAnyOf is not null || curAnyOf is not null || oldOneOf is not null || curOneOf is not null))
+            {
+                HandleUnion(context, side, path, ref old, ref cur, oldAnyOf, curAnyOf, oldOneOf, curOneOf, guardedRefs);
+            }
+        }
+        finally
+        {
+            context.CombinatorDepth--;
+        }
+    }
+
+    private static void HandleAllOf(
+        Context context, Side side, string path, ref JsonNode? old, ref JsonNode? cur, JsonArray? oldAllOf, JsonArray? curAllOf, List<(string? Old, string? Cur)> guardedRefs)
+    {
+        if ((oldAllOf?.Count ?? 0) > MaxCombinatorBranches || (curAllOf?.Count ?? 0) > MaxCombinatorBranches)
+        {
+            return;
+        }
+
+        var oldMerge = MergeAllOf(context, context.OldRoot, old, oldAllOf, isOldSide: true, guardedRefs);
+        var curMerge = MergeAllOf(context, context.CurRoot, cur, curAllOf, isOldSide: false, guardedRefs);
+
+        if (oldMerge.Conflict || curMerge.Conflict)
+        {
+            var oldBranches = oldAllOf?.ToList() ?? [];
+            var curBranches = curAllOf?.ToList() ?? [];
+            if (oldAllOf is not null && curAllOf is not null && oldBranches.Count == curBranches.Count)
+            {
+                for (var i = 0; i < oldBranches.Count; i++)
+                {
+                    CompareSchema(context, side, path + $"[allOf:{i}]", oldBranches[i], curBranches[i]);
+                }
+            }
+            else
+            {
+                ReportUnclassified(context, side, path, "allOf", oldAllOf, curAllOf, oldAllOf is not null, curAllOf is not null);
+            }
+
+            old = RemoveKey(old, "allOf");
+            cur = RemoveKey(cur, "allOf");
+            return;
+        }
+
+        old = oldMerge.Merged;
+        cur = curMerge.Merged;
+    }
+
+    private static MergeResult MergeAllOf(Context context, JsonNode? root, JsonNode? schema, JsonArray? allOf, bool isOldSide, List<(string? Old, string? Cur)> guardedRefs)
+    {
+        var baseObj = schema is JsonObject o ? (JsonObject)o.DeepClone() : new JsonObject();
+        baseObj.Remove("allOf");
+
+        if (allOf is null || allOf.Count == 0)
+        {
+            return new MergeResult(baseObj, false);
+        }
+
+        var parentKeys = new HashSet<string>(baseObj.Select(p => p.Key), StringComparer.Ordinal);
+        var touched = new HashSet<string>(StringComparer.Ordinal);
+
+        // Refs resolved here are only kept claimed in context.Expanding if the whole merge succeeds (below); a
+        // failed attempt releases them immediately, since the caller falls back to CompareSchema's own ref handling.
+        var localGuard = new List<(string? Old, string? Cur)>();
+
+        foreach (var branch in allOf)
+        {
+            var resolvedBranch = ResolveAllOfBranch(context, root, branch, isOldSide, localGuard);
+            if (resolvedBranch is null)
+            {
+                ReleaseGuardedRefs(context, localGuard);
+                return new MergeResult(null, true);
+            }
+
+            foreach (var (key, value) in resolvedBranch)
+            {
+                if (!MergeAllOfKeyword(baseObj, key, value, parentKeys, touched))
+                {
+                    ReleaseGuardedRefs(context, localGuard);
+                    return new MergeResult(null, true);
+                }
+            }
+        }
+
+        guardedRefs.AddRange(localGuard);
+        return new MergeResult(baseObj, false);
+    }
+
+    private static void ReleaseGuardedRefs(Context context, List<(string? Old, string? Cur)> pairs)
+    {
+        foreach (var pair in pairs)
+        {
+            context.Expanding.Remove(pair);
+        }
+    }
+
+    // A ref resolved outside the normal paired (oldRef, curRef) flow (merging allOf, or collapsing a single-branch
+    // anyOf/oneOf) is guarded by a one-sided pair instead: (reference, null) while resolving the baseline side,
+    // (null, reference) while resolving the current side. Keeping the two sides in separate slots means old and
+    // cur independently resolving the very same ref string don't collide with each other as if it were a cycle.
+    private static JsonObject? ResolveAllOfBranch(Context context, JsonNode? root, JsonNode? branch, bool isOldSide, List<(string? Old, string? Cur)> localGuard)
+    {
+        if (JsonSchemaReader.TryResolveRef(branch, root, out var resolved, out var reference))
+        {
+            var pair = isOldSide ? (reference, (string?)null) : ((string?)null, reference);
+            if (context.RefExpansions >= MaxRefExpansions || !context.Expanding.Add(pair))
+            {
+                return null;
+            }
+
+            context.RefExpansions++;
+            localGuard.Add(pair);
+            return resolved as JsonObject;
+        }
+
+        return branch as JsonObject;
+    }
+
+    private static bool MergeAllOfKeyword(JsonObject result, string key, JsonNode? branchValue, HashSet<string> parentKeys, HashSet<string> touched)
+    {
+        switch (key)
+        {
+            case "type":
+                if (!result.TryGetPropertyValue("type", out var existingType) || existingType is null)
+                {
+                    result["type"] = branchValue?.DeepClone();
+                }
+                else
+                {
+                    var a = TypesFromNode(existingType);
+                    var b = TypesFromNode(branchValue);
+                    if (a is null)
+                    {
+                        result["type"] = branchValue?.DeepClone();
+                    }
+                    else if (b is not null)
+                    {
+                        var intersection = new SortedSet<string>(a.Where(b.Contains), StringComparer.Ordinal);
+                        if (intersection.Count == 0)
+                        {
+                            return false;
+                        }
+
+                        result["type"] = intersection.Count == 1 ? intersection.First() : new JsonArray(intersection.Select(t => (JsonNode)t).ToArray());
+                    }
+                }
+
+                touched.Add("type");
+                return true;
+
+            case "required":
+                var existingRequired = result.TryGetPropertyValue("required", out var er) ? er as JsonArray : null;
+                result["required"] = UnionRequired(existingRequired, branchValue as JsonArray);
+                touched.Add("required");
+                return true;
+
+            case "properties":
+                if (branchValue is JsonObject branchProps)
+                {
+                    var existingProps = result.TryGetPropertyValue("properties", out var ep) && ep is JsonObject epo ? epo : new JsonObject();
+                    foreach (var (name, propSchema) in branchProps)
+                    {
+                        if (existingProps.TryGetPropertyValue(name, out var existingPropSchema))
+                        {
+                            if (!JsonNode.DeepEquals(existingPropSchema, propSchema))
+                            {
+                                return false;
+                            }
+                        }
+                        else
+                        {
+                            existingProps[name] = propSchema?.DeepClone();
+                        }
+                    }
+
+                    result["properties"] = existingProps;
+                }
+
+                touched.Add("properties");
+                return true;
+
+            case "description":
+            case "title":
+            case "default":
+            case "examples":
+                if (!parentKeys.Contains(key) && !touched.Contains(key))
+                {
+                    result[key] = branchValue?.DeepClone();
+                    touched.Add(key);
+                }
+
+                return true;
+
+            default:
+                if (!result.TryGetPropertyValue(key, out var existing))
+                {
+                    result[key] = branchValue?.DeepClone();
+                    touched.Add(key);
+                    return true;
+                }
+
+                return JsonNode.DeepEquals(existing, branchValue);
+        }
+    }
+
+    private static void HandleUnion(
+        Context context, Side side, string path, ref JsonNode? old, ref JsonNode? cur,
+        JsonArray? oldAnyOf, JsonArray? curAnyOf, JsonArray? oldOneOf, JsonArray? curOneOf, List<(string? Old, string? Cur)> guardedRefs)
+    {
+        var oldKeyword = oldAnyOf is not null ? "anyOf" : oldOneOf is not null ? "oneOf" : null;
+        var curKeyword = curAnyOf is not null ? "anyOf" : curOneOf is not null ? "oneOf" : null;
+        var oldRaw = oldAnyOf ?? oldOneOf;
+        var curRaw = curAnyOf ?? curOneOf;
+
+        if ((oldRaw?.Count ?? 0) > MaxCombinatorBranches || (curRaw?.Count ?? 0) > MaxCombinatorBranches)
+        {
+            return;
+        }
+
+        if (oldKeyword is not null && curKeyword is not null && oldKeyword != curKeyword)
+        {
+            HandleUnionKeywordTransition(context, side, path, oldKeyword, curKeyword, oldRaw!, curRaw!);
+            old = RemoveKey(old, oldKeyword);
+            cur = RemoveKey(cur, curKeyword);
+            return;
+        }
+
+        var keyword = curKeyword ?? oldKeyword!;
+        var sharedSiblingKeys = SharedSiblingKeys(old, cur, oldKeyword, curKeyword);
+        var (oldBranches, oldPushed) = BuildUnionBranches(old, oldKeyword, sharedSiblingKeys);
+        var (curBranches, curPushed) = BuildUnionBranches(cur, curKeyword, sharedSiblingKeys);
+
+        if (oldBranches.Count == 1 && curBranches.Count == 1)
+        {
+            // Recompute directly from the original schema/keyword rather than from the sibling-split branch lists
+            // above: those intentionally hold back siblings shared by both sides (to compare once at the parent),
+            // but here there's no later parent-level comparison to defer to, so they must be merged back in now.
+            old = EffectiveSingleBranch(context, context.OldRoot, old, oldKeyword, isOldSide: true, guardedRefs);
+            cur = EffectiveSingleBranch(context, context.CurRoot, cur, curKeyword, isOldSide: false, guardedRefs);
+            return;
+        }
+
+        if (!TryMatchBranches(context.OldRoot, context.CurRoot, oldBranches, curBranches, out var matches, out var removedOld, out var addedCur))
+        {
+            ReportUnclassified(context, side, path, keyword, oldRaw, curRaw, oldKeyword is not null, curKeyword is not null);
+            old = StripUnion(old, oldKeyword, oldPushed);
+            cur = StripUnion(cur, curKeyword, curPushed);
+            return;
+        }
+
+        if (keyword == "oneOf" && addedCur.Count > 0)
+        {
+            foreach (var ci in addedCur)
+            {
+                var newBranch = ResolveForInline(context.CurRoot, curBranches[ci]);
+                var disjointFromAll = oldBranches.All(b => AreDisjoint(ResolveForInline(context.OldRoot, b), newBranch));
+                if (!disjointFromAll)
+                {
+                    ReportUnclassified(context, side, path, keyword, oldRaw, curRaw, oldKeyword is not null, curKeyword is not null);
+                    old = StripUnion(old, oldKeyword, oldPushed);
+                    cur = StripUnion(cur, curKeyword, curPushed);
+                    return;
+                }
+            }
+        }
+
+        foreach (var (oi, ci) in matches)
+        {
+            CompareSchema(context, side, path + $"[{keyword}:{ci}]", oldBranches[oi], curBranches[ci]);
+        }
+
+        foreach (var oi in removedOld)
+        {
+            AddUnionBranchChange(context, side, path, keyword, oldBranches[oi], added: false);
+        }
+
+        foreach (var ci in addedCur)
+        {
+            AddUnionBranchChange(context, side, path, keyword, curBranches[ci], added: true);
+        }
+
+        old = StripUnion(old, oldKeyword, oldPushed);
+        cur = StripUnion(cur, curKeyword, curPushed);
+    }
+
+    private static void HandleUnionKeywordTransition(Context context, Side side, string path, string oldKeyword, string curKeyword, JsonArray oldArr, JsonArray curArr)
+    {
+        var oldBranches = oldArr.Select(b => b).ToList();
+        var curBranches = curArr.Select(b => b).ToList();
+
+        if (TryMatchBranches(context.OldRoot, context.CurRoot, oldBranches, curBranches, out var matches, out var removedOld, out var addedCur) &&
+            removedOld.Count == 0 && addedCur.Count == 0 && matches.Count == oldBranches.Count && matches.Count == curBranches.Count)
+        {
+            foreach (var (oi, ci) in matches)
+            {
+                CompareSchema(context, side, path + $"[{curKeyword}:{ci}]", oldBranches[oi], curBranches[ci]);
+            }
+
+            var orderedCur = matches.OrderBy(m => m.CurIndex).Select(m => curBranches[m.CurIndex]).ToList();
+            if (!AllPairsDisjoint(orderedCur, context.CurRoot))
+            {
+                var tighter = curKeyword == "oneOf";
+                var severity = tighter == (side == Side.Input) ? ChangeSeverity.Breaking : ChangeSeverity.NonBreaking;
+                var subject = path.Length == 0 ? (side == Side.Input ? "the input schema" : "the output schema") : Describe(side, path);
+                context.Add(side, path, ToolSurfaceChangeKind.ConstraintChanged, severity,
+                    $"'{oldKeyword}' on {subject} changed to '{curKeyword}' ({(tighter ? "tighter" : "looser")}).");
+            }
+
+            return;
+        }
+
+        ReportUnclassified(context, side, path, oldKeyword == curKeyword ? oldKeyword : oldKeyword + "'/'" + curKeyword, oldArr, curArr, true, true);
+    }
+
+    private static HashSet<string> SharedSiblingKeys(JsonNode? old, JsonNode? cur, string? oldKeyword, string? curKeyword)
+    {
+        var oldKeys = old is JsonObject oo ? oo.Select(p => p.Key).Where(k => k != oldKeyword) : [];
+        var curKeys = cur is JsonObject co ? co.Select(p => p.Key).Where(k => k != curKeyword) : [];
+        return new HashSet<string>(oldKeys.Intersect(curKeys, StringComparer.Ordinal), StringComparer.Ordinal);
+    }
+
+    private static (List<JsonNode?> Branches, HashSet<string> Pushed) BuildUnionBranches(JsonNode? schema, string? keyword, HashSet<string> sharedSiblingKeys)
+    {
+        if (keyword is null)
+        {
+            return ([schema], []);
+        }
+
+        var raw = JsonSchemaReader.Get(schema, keyword) as JsonArray;
+        var branches = raw?.Select(b => b).ToList() ?? [];
+        var siblingKeys = schema is JsonObject obj
+            ? obj.Select(p => p.Key).Where(k => k != keyword && !sharedSiblingKeys.Contains(k)).ToList()
+            : [];
+
+        if (siblingKeys.Count == 0)
+        {
+            return (branches, []);
+        }
+
+        var pushed = new List<JsonNode?>(branches.Count);
+        foreach (var branch in branches)
+        {
+            if (branch is JsonObject branchObj)
+            {
+                var overlay = new JsonObject();
+                foreach (var key in siblingKeys)
+                {
+                    overlay[key] = ((JsonObject)schema!)[key]?.DeepClone();
+                }
+
+                foreach (var (k, v) in branchObj)
+                {
+                    overlay[k] = v?.DeepClone();
+                }
+
+                pushed.Add(overlay);
+            }
+            else
+            {
+                pushed.Add(branch);
+            }
+        }
+
+        return (pushed, new HashSet<string>(siblingKeys, StringComparer.Ordinal));
+    }
+
+    private static JsonNode? StripUnion(JsonNode? schema, string? keyword, HashSet<string> pushedKeys)
+    {
+        if (keyword is null)
+        {
+            return null;
+        }
+
+        if (schema is not JsonObject obj)
+        {
+            return schema;
+        }
+
+        var clone = (JsonObject)obj.DeepClone();
+        clone.Remove(keyword);
+        foreach (var key in pushedKeys)
+        {
+            clone.Remove(key);
+        }
+
+        return clone;
+    }
+
+    private static JsonNode? ResolveForInline(JsonNode? root, JsonNode? schema) =>
+        JsonSchemaReader.TryResolveRef(schema, root, out var resolved, out _) ? resolved : schema;
+
+    /// <summary>
+    /// Like <see cref="ResolveForInline"/>, but for a ref that's about to be substituted directly into the schema
+    /// being compared (the degenerate single-branch anyOf/oneOf case): the ref is kept claimed in
+    /// <paramref name="context"/>'s <c>Expanding</c> set for as long as the caller is still comparing the result,
+    /// so a self- or mutually-recursive schema can't unfold forever. Left unresolved if already claimed or over
+    /// the expansion cap.
+    /// </summary>
+    private static JsonNode? ResolveForInlineGuarded(Context context, JsonNode? root, JsonNode? schema, bool isOldSide, List<(string? Old, string? Cur)> guardedRefs)
+    {
+        if (!JsonSchemaReader.TryResolveRef(schema, root, out var resolved, out var reference))
+        {
+            return schema;
+        }
+
+        var pair = isOldSide ? (reference, (string?)null) : ((string?)null, reference);
+        if (context.RefExpansions >= MaxRefExpansions || !context.Expanding.Add(pair))
+        {
+            return schema;
+        }
+
+        context.RefExpansions++;
+        guardedRefs.Add(pair);
+        return resolved;
+    }
+
+    /// <summary>
+    /// The single effective schema a side represents when its anyOf/oneOf (if any) has exactly one alternative:
+    /// that one branch, with the side's own other keywords (its "parent", since <c>S ∧ A</c> applies regardless of
+    /// how many alternatives <c>A</c> has) merged in, branch keywords winning. A plain side (no union) is already
+    /// its own single alternative.
+    /// </summary>
+    private static JsonNode? EffectiveSingleBranch(Context context, JsonNode? root, JsonNode? schema, string? keyword, bool isOldSide, List<(string? Old, string? Cur)> guardedRefs)
+    {
+        if (keyword is null)
+        {
+            return schema;
+        }
+
+        var branch = (JsonSchemaReader.Get(schema, keyword) as JsonArray)?.FirstOrDefault();
+        var resolvedBranch = ResolveForInlineGuarded(context, root, branch, isOldSide, guardedRefs);
+        var parentRemainder = RemoveKey(schema, keyword);
+
+        if (parentRemainder is JsonObject po && resolvedBranch is JsonObject bo)
+        {
+            var merged = (JsonObject)po.DeepClone();
+            foreach (var (k, v) in bo)
+            {
+                merged[k] = v?.DeepClone();
+            }
+
+            return merged;
+        }
+
+        return resolvedBranch ?? parentRemainder;
+    }
+
+    private static bool TryMatchBranches(
+        JsonNode? oldRoot, JsonNode? curRoot,
+        List<JsonNode?> oldBranches, List<JsonNode?> curBranches,
+        out List<(int OldIndex, int CurIndex)> matches, out List<int> removedOld, out List<int> addedCur)
+    {
+        var matchList = new List<(int OldIndex, int CurIndex)>();
+        var oldViews = oldBranches.Select(b => ViewBranch(b, oldRoot)).ToList();
+        var curViews = curBranches.Select(b => ViewBranch(b, curRoot)).ToList();
+        var oldUsed = new bool[oldBranches.Count];
+        var curUsed = new bool[curBranches.Count];
+
+        MatchBy((o, c) => JsonNode.DeepEquals(JsonSchemaReader.Canonicalize(o.Resolved), JsonSchemaReader.Canonicalize(c.Resolved)));
+        MatchBy((o, c) => o.RefTarget is not null && c.RefTarget is not null && string.Equals(o.RefTarget, c.RefTarget, StringComparison.Ordinal));
+        MatchBy((o, c) => SameDiscriminator(o.Resolved, c.Resolved));
+        MatchByUniqueType();
+
+        var remOld = Enumerable.Range(0, oldBranches.Count).Where(i => !oldUsed[i]).ToList();
+        var remCur = Enumerable.Range(0, curBranches.Count).Where(i => !curUsed[i]).ToList();
+        if (remOld.Count == 1 && remCur.Count == 1)
+        {
+            matchList.Add((remOld[0], remCur[0]));
+            oldUsed[remOld[0]] = true;
+            curUsed[remCur[0]] = true;
+            remOld = [];
+            remCur = [];
+        }
+
+        matches = matchList;
+        if (remOld.Count > 0 && remCur.Count > 0)
+        {
+            removedOld = [];
+            addedCur = [];
+            return false;
+        }
+
+        removedOld = remOld;
+        addedCur = remCur;
+        return true;
+
+        void MatchBy(Func<BranchView, BranchView, bool> predicate)
+        {
+            for (var i = 0; i < oldBranches.Count; i++)
+            {
+                if (oldUsed[i])
+                {
+                    continue;
+                }
+
+                for (var j = 0; j < curBranches.Count; j++)
+                {
+                    if (curUsed[j])
+                    {
+                        continue;
+                    }
+
+                    if (predicate(oldViews[i], curViews[j]))
+                    {
+                        matchList.Add((i, j));
+                        oldUsed[i] = true;
+                        curUsed[j] = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        void MatchByUniqueType()
+        {
+            var oldCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            var curCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (var i = 0; i < oldBranches.Count; i++)
+            {
+                if (oldUsed[i])
+                {
+                    continue;
+                }
+
+                var key = TypeKey(oldViews[i].Resolved);
+                if (key is not null)
+                {
+                    oldCounts[key] = oldCounts.GetValueOrDefault(key) + 1;
+                }
+            }
+
+            for (var j = 0; j < curBranches.Count; j++)
+            {
+                if (curUsed[j])
+                {
+                    continue;
+                }
+
+                var key = TypeKey(curViews[j].Resolved);
+                if (key is not null)
+                {
+                    curCounts[key] = curCounts.GetValueOrDefault(key) + 1;
+                }
+            }
+
+            for (var i = 0; i < oldBranches.Count; i++)
+            {
+                if (oldUsed[i])
+                {
+                    continue;
+                }
+
+                var key = TypeKey(oldViews[i].Resolved);
+                if (key is null || oldCounts[key] != 1 || !curCounts.TryGetValue(key, out var cc) || cc != 1)
+                {
+                    continue;
+                }
+
+                for (var j = 0; j < curBranches.Count; j++)
+                {
+                    if (curUsed[j])
+                    {
+                        continue;
+                    }
+
+                    if (TypeKey(curViews[j].Resolved) == key)
+                    {
+                        matchList.Add((i, j));
+                        oldUsed[i] = true;
+                        curUsed[j] = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static BranchView ViewBranch(JsonNode? branch, JsonNode? root) =>
+        JsonSchemaReader.TryResolveRef(branch, root, out var resolved, out var reference)
+            ? new BranchView(branch, resolved, reference)
+            : new BranchView(branch, branch, null);
+
+    private static string? TypeKey(JsonNode? schema)
+    {
+        var types = JsonSchemaReader.GetTypes(schema as JsonObject);
+        return types is null ? null : string.Join(",", types);
+    }
+
+    private static bool SameDiscriminator(JsonNode? a, JsonNode? b)
+    {
+        if (a is not JsonObject ao || b is not JsonObject bo)
+        {
+            return false;
+        }
+
+        if (!ao.TryGetPropertyValue("properties", out var pa) || pa is not JsonObject pao ||
+            !bo.TryGetPropertyValue("properties", out var pb) || pb is not JsonObject pbo)
+        {
+            return false;
+        }
+
+        foreach (var (name, schemaA) in pao)
+        {
+            if (!pbo.TryGetPropertyValue(name, out var schemaB))
+            {
+                continue;
+            }
+
+            var va = DiscriminatorValue(schemaA);
+            var vb = DiscriminatorValue(schemaB);
+            if (va is not null && vb is not null && va == vb)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool AreDisjoint(JsonNode? a, JsonNode? b)
+    {
+        var typesA = JsonSchemaReader.GetTypes(a as JsonObject);
+        var typesB = JsonSchemaReader.GetTypes(b as JsonObject);
+        if (typesA is not null && typesB is not null && !typesA.Overlaps(typesB))
+        {
+            return true;
+        }
+
+        if (a is JsonObject ao && b is JsonObject bo &&
+            ao.TryGetPropertyValue("properties", out var pa) && pa is JsonObject pao &&
+            bo.TryGetPropertyValue("properties", out var pb) && pb is JsonObject pbo)
+        {
+            foreach (var (name, schemaA) in pao)
+            {
+                if (pbo.TryGetPropertyValue(name, out var schemaB))
+                {
+                    var va = DiscriminatorValue(schemaA);
+                    var vb = DiscriminatorValue(schemaB);
+                    if (va is not null && vb is not null && va != vb)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool AllPairsDisjoint(List<JsonNode?> branches, JsonNode? root)
+    {
+        var resolved = branches.Select(b => ResolveForInline(root, b)).ToList();
+        for (var i = 0; i < resolved.Count; i++)
+        {
+            for (var j = i + 1; j < resolved.Count; j++)
+            {
+                if (!AreDisjoint(resolved[i], resolved[j]))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static string? DiscriminatorValue(JsonNode? schema)
+    {
+        if (schema is JsonObject o)
+        {
+            if (o.TryGetPropertyValue("const", out var c))
+            {
+                return JsonSchemaReader.ToCompactJson(c);
+            }
+
+            if (o.TryGetPropertyValue("enum", out var e) && e is JsonArray { Count: 1 } ea)
+            {
+                return JsonSchemaReader.ToCompactJson(ea[0]);
+            }
+        }
+
+        return null;
+    }
+
+    private static void AddUnionBranchChange(Context context, Side side, string path, string keyword, JsonNode? branch, bool added)
+    {
+        var tighter = !added;
+        var severity = tighter == (side == Side.Input) ? ChangeSeverity.Breaking : ChangeSeverity.NonBreaking;
+        var subject = path.Length == 0 ? (side == Side.Input ? "the input schema" : "the output schema") : Describe(side, path);
+        var verb = added ? "gained" : "lost";
+        var direction = added ? "looser" : "tighter";
+        var json = JsonSchemaReader.ToCompactJson(branch);
+        var shown = json.Length <= 60 ? json : json[..57] + "...";
+        context.Add(side, path, ToolSurfaceChangeKind.ConstraintChanged, severity,
+            $"'{keyword}' on {subject} {verb} a branch {shown} ({direction}).");
+    }
+
+    private static void ReportUnclassified(Context context, Side side, string path, string keyword, JsonNode? before, JsonNode? after, bool hadBefore, bool hasAfter)
+    {
+        var subject = path.Length == 0 ? (side == Side.Input ? "the input schema" : "the output schema") : Describe(side, path);
+        context.Add(side, path, ToolSurfaceChangeKind.KeywordChanged, ChangeSeverity.NonBreaking,
+            $"Keyword '{keyword}' on {subject} changed from {Preview(hadBefore, before)} to {Preview(hasAfter, after)} (not classified, review by hand).");
+    }
+
+    private static JsonNode? RemoveKey(JsonNode? node, string key)
+    {
+        if (node is not JsonObject obj)
+        {
+            return node;
+        }
+
+        var clone = (JsonObject)obj.DeepClone();
+        clone.Remove(key);
+        return clone;
+    }
+
+    private static SortedSet<string>? TypesFromNode(JsonNode? typeNode)
+    {
+        var result = new SortedSet<string>(StringComparer.Ordinal);
+        switch (typeNode)
+        {
+            case JsonValue v when v.TryGetValue(out string? s):
+                result.Add(s);
+                break;
+            case JsonArray arr:
+                foreach (var item in arr)
+                {
+                    if (item is JsonValue iv && iv.TryGetValue(out string? s2))
+                    {
+                        result.Add(s2);
+                    }
+                }
+
+                break;
+        }
+
+        return result.Count == 0 ? null : result;
+    }
+
+    private static JsonArray UnionRequired(JsonArray? a, JsonArray? b)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var names = new List<string>();
+        Add(a);
+        Add(b);
+        return new JsonArray(names.Select(n => (JsonNode)n).ToArray());
+
+        void Add(JsonArray? arr)
+        {
+            if (arr is null)
+            {
+                return;
+            }
+
+            foreach (var item in arr)
+            {
+                if (item is JsonValue v && v.TryGetValue(out string? s) && seen.Add(s))
+                {
+                    names.Add(s);
+                }
+            }
+        }
+    }
+
     private static string RenameHint(JsonNode? removed, List<string> added, JsonObject? curProps)
     {
         if (curProps is null)
@@ -757,6 +1585,9 @@ public static class ToolSurfaceComparer
         public bool SkipDefinitions { get; set; }
 
         public int RefExpansions { get; set; }
+
+        /// <summary>How many combinators (<c>allOf</c>/<c>anyOf</c>/<c>oneOf</c>) deep the comparison currently is.</summary>
+        public int CombinatorDepth { get; set; }
 
         /// <summary>The (baseline, current) ref pairs being compared on the current path.</summary>
         public HashSet<(string? Old, string? Cur)> Expanding { get; } = [];

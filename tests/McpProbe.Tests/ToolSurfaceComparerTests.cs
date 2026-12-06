@@ -196,14 +196,16 @@ public sealed class ToolSurfaceComparerTests
     [Fact]
     public void OtherKeywords_AreReportedButNotClassified()
     {
+        // "patternProperties" isn't classified (unlike allOf/anyOf/oneOf, which are now merged or matched - see
+        // ToolSurfaceComparerCombinatorTests), so it still falls through to a plain, unclassified keyword change.
         var diff = Diff(
-            Tool("t", """{"type":"object","properties":{"days":{"type":"string","allOf":[{"minLength":1}],"default":3}}}"""),
-            Tool("t", """{"type":"object","properties":{"days":{"type":"string","allOf":[{"minLength":2}]}}}"""));
+            Tool("t", """{"type":"object","properties":{"days":{"type":"string","patternProperties":{"^x":{"type":"string"}},"default":3}}}"""),
+            Tool("t", """{"type":"object","properties":{"days":{"type":"string","patternProperties":{"^y":{"type":"string"}}}}}"""));
 
         Assert.False(diff.HasBreakingChanges);
         Assert.Equal(2, diff.Changes.Count);
         Assert.All(diff.Changes, c => Assert.Equal(ToolSurfaceChangeKind.KeywordChanged, c.Kind));
-        Assert.Contains(diff.Changes, c => c.Message == "Keyword 'allOf' on parameter 'days' changed from [{\"minLength\":1}] to [{\"minLength\":2}] (not classified, review by hand).");
+        Assert.Contains(diff.Changes, c => c.Message == "Keyword 'patternProperties' on parameter 'days' changed from {\"^x\":{\"type\":\"string\"}} to {\"^y\":{\"type\":\"string\"}} (not classified, review by hand).");
         Assert.Contains(diff.Changes, c => c.Message.Contains("'default'", StringComparison.Ordinal) && c.Message.Contains("to (unset)", StringComparison.Ordinal));
     }
 
