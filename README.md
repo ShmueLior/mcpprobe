@@ -16,7 +16,7 @@ A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SD
 
 Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8 and .NET 10, on ModelContextProtocol 2.4.0.
 
-> Status: 0.6.1-preview on NuGet. The API may change before 1.0. See [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md) for what is expected to stay stable and what may still change.
+> Status: 1.0.0-rc.1 on NuGet. This is a release candidate. The public surface in the [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md) page is meant to stay stable through 1.0.0, but an rc can still change if soak finds a problem.
 
 ![mcpprobe CLI: snapshot a server, lint it, then catch a breaking tool-surface change](docs/demo.gif)
 
@@ -275,7 +275,7 @@ In code: `new LintOptions { Baseline = LintBaseline.Load("mcpprobe-lint-baseline
 Write a snapshot once and commit it, then check it in CI:
 
 ```bash
-dotnet tool install --global McpProbe.Cli --version 0.6.1-preview
+dotnet tool install --global McpProbe.Cli --version 1.0.0-rc.1
 
 mcpprobe snapshot --stdio "dotnet run --project src/MyServer" --out mcp-tools.json
 mcpprobe diff     --stdio "dotnet run --project src/MyServer" --baseline mcp-tools.json
@@ -353,7 +353,7 @@ This is the .NET / NuGet McpProbe Action from [`ShmueLior/mcpprobe`](https://git
 
 The `McpProbe tool surface check` Action installs the same `McpProbe.Cli` version as the tag you pin, then runs `diff` and `lint`. It needs `actions/checkout`, `actions/setup-dotnet` (a .NET 8 or .NET 10 SDK), and your server already built. Reports go to the job summary.
 
-Pin an exact release tag that includes the Action (0.3.0-preview or later), for example `ShmueLior/mcpprobe@v0.6.1-preview`. Do not pin `@main`. There is no supported floating `@v0` or `@v1` tag until 1.0.
+Pin an exact release tag that includes the Action (0.3.0-preview or later), for example `ShmueLior/mcpprobe@v1.0.0-rc.1`. Do not pin `@main`. There is no supported floating `@v0` or `@v1` tag until 1.0.
 
 ```yaml
 name: CI
@@ -378,7 +378,7 @@ jobs:
             10.0.x
       - run: dotnet build -c Release
       - name: Check MCP tool surface
-        uses: ShmueLior/mcpprobe@v0.6.1-preview
+        uses: ShmueLior/mcpprobe@v1.0.0-rc.1
         with:
           stdio: dotnet run --no-build --project src/MyServer -c Release
           baseline: mcp-tools.json
@@ -390,7 +390,7 @@ Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are 
 
 ```yaml
       - name: Check MCP tool surface
-        uses: ShmueLior/mcpprobe@v0.6.1-preview
+        uses: ShmueLior/mcpprobe@v1.0.0-rc.1
         with:
           http: https://example.test/mcp
           bearer-env: MCP_TOKEN
@@ -425,7 +425,7 @@ Pass exactly one of `stdio`, `http`, or `from-file`. Both `diff` and `lint` are 
 | `lint-baseline` | empty | Path to a lint baseline written by 'mcpprobe lint --write-baseline'. Findings in it don't fail lint. Not the snapshot (that is baseline). Overrides baseline in mcpprobe.json. Requires a CLI that has lint --baseline. |
 | `transport` | empty | Pin the HTTP transport: auto, streamable-http, or sse. Only used with http. Leave empty to use the CLI default (auto). |
 | `report` | empty | Directory where HTML reports are written (lint.html and/or diff.html). This input is a directory, not a file; the CLI --report flag takes a file. Leave empty to skip writing HTML files. Requires a CLI that has --report. |
-| `version` | `0.6.1-preview` | Exact McpProbe.Cli version to install. Defaults to the same version as this repository's package. Do not set this to latest. |
+| `version` | `1.0.0-rc.1` | Exact McpProbe.Cli version to install. Defaults to the same version as this repository's package. Do not set this to latest. |
 | `source` | empty | If set, the only NuGet source used to install McpProbe.Cli (a folder of nupkgs, or a feed URL). Use this to install a just-packed build in CI. |
 
 None of the inputs is marked required in `action.yml`. The wrapper still needs exactly one of `stdio`, `http`, or `from-file`.
@@ -453,7 +453,7 @@ None of the inputs is marked required in `action.yml`. The wrapper still needs e
 ```yaml
       - name: Check MCP tool surface
         id: mcpprobe
-        uses: ShmueLior/mcpprobe@v0.6.1-preview
+        uses: ShmueLior/mcpprobe@v1.0.0-rc.1
         with:
           stdio: dotnet run --no-build --project src/MyServer -c Release
           baseline: mcp-tools.json
@@ -477,7 +477,7 @@ resources:
       type: github
       name: ShmueLior/mcpprobe
       endpoint: GitHub
-      ref: refs/tags/v0.6.1-preview
+      ref: refs/tags/v1.0.0-rc.1
 
 steps:
   - checkout: self
@@ -510,7 +510,7 @@ If you cannot reference the GitHub repo, install the tool and run the same comma
 - script: |
     set -euo pipefail
     tool_path="$(Agent.TempDirectory)/mcpprobe-cli"
-    dotnet tool install McpProbe.Cli --tool-path "$tool_path" --version 0.6.1-preview
+    dotnet tool install McpProbe.Cli --tool-path "$tool_path" --version 1.0.0-rc.1
     export PATH="$tool_path:$PATH"
     mcpprobe diff --stdio "dotnet run --no-build --project src/MyServer -c Release" --baseline mcp-tools.json
     mcpprobe lint --stdio "dotnet run --no-build --project src/MyServer -c Release"

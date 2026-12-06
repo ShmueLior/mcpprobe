@@ -1,8 +1,6 @@
 # Compatibility
 
-McpProbe is 0.x. The README says the API may change before 1.0, and this page says what "may change" actually
-covers: the public library API, the CLI commands and flags, the file formats, and the GitHub Action and Azure
-Pipelines inputs, split into what is meant to stay stable going into 1.0 and what may still move.
+McpProbe 1.0.0-rc.1 is a release candidate. The public API and rule IDs on this page are what we intend to keep for 1.0. A breaking change is still possible before 1.0 if a real problem shows up. This page covers the public library API, the CLI commands and flags, the file formats, and the GitHub Action and Azure Pipelines inputs, split into what is meant to stay stable through 1.0.0 and what may still move.
 
 `PublicAPI.Shipped.txt` holds nothing but the `#nullable enable` header; everything public is still in
 `PublicAPI.Unshipped.txt`. Nothing has formally shipped, so "stable" below means "we don't plan to change this
@@ -24,7 +22,7 @@ Per surface:
 Never a contract, at any version: human-readable text such as failure messages, CLI help text, and the text or
 HTML reports. Anything internal (not in the README or this page) is not a contract either.
 
-## Staying safe while McpProbe is 0.x
+## Staying safe until 1.0.0
 
 - Pin an exact package, CLI, and Action version. Do not float `@main` or an unpinned `@v0`; see the README's
   [GitHub Actions](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#github-actions) section.
