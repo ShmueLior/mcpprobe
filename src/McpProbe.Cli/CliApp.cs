@@ -173,7 +173,8 @@ internal static class CliApp
                 return ExitCodes.Error;
             }
 
-            var expected = ToolSurface.Parse(await File.ReadAllTextAsync(baselinePath, ct).ConfigureAwait(false));
+            var baselineText = await File.ReadAllTextAsync(baselinePath, ct).ConfigureAwait(false);
+            var expected = ParseFile(baselinePath, () => ToolSurface.Parse(baselineText));
             var current = await server.CaptureAsync(parse, stderr, ct).ConfigureAwait(false);
             var patterns = parse.GetValue(tool) ?? [];
             if (patterns.Length > 0 &&
@@ -331,7 +332,7 @@ internal static class CliApp
                     return ExitCodes.Error;
                 }
 
-                options.Baseline = LintBaseline.Load(baselinePath);
+                options.Baseline = ParseFile(baselinePath, () => LintBaseline.Load(baselinePath));
             }
 
             if (IsSet(parse, failOn))
@@ -485,4 +486,17 @@ internal static class CliApp
     /// <summary>Error messages can carry server text; keep the line breaks, escape everything else.</summary>
     internal static string PrintableLines(string message) =>
         string.Join('\n', message.ReplaceLineEndings("\n").Split('\n').Select(line => Printable.Text(line, 1000, escapeBackslash: false)));
+
+    /// <summary>Runs a snapshot or baseline parser and, on a <see cref="FormatException"/>, names <paramref name="path"/> in the message so a bad file can be found among several.</summary>
+    internal static T ParseFile<T>(string path, Func<T> parse)
+    {
+        try
+        {
+            return parse();
+        }
+        catch (FormatException ex)
+        {
+            throw new FormatException($"{PrintableLines(path)}: {ex.Message}", ex);
+        }
+    }
 }

@@ -147,7 +147,8 @@ internal sealed class ServerOptions
                 throw new FileNotFoundException($"Snapshot file not found: {path}", path);
             }
 
-            return (ToolSurface.Parse(await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false)), null);
+            var text = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+            return (CliApp.ParseFile(path, () => ToolSurface.Parse(text)), null);
         }
 
         var timeoutSeconds = parse.GetValue(_timeout);
