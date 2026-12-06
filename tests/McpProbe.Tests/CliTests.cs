@@ -13,6 +13,17 @@ using static McpProbe.Tests.TestSupport.SchemaTools;
 
 namespace McpProbe.Tests;
 
+/// <summary>
+/// Shared by every test class that spawns a stdio child process (CliTests, CliLintBaselineTests,
+/// CliLintConfigTests, CliAuthEnvTests). xUnit runs different classes' collections in parallel by default;
+/// running many stdio children at once stresses a .NET-on-Unix child-reaping race under net8.0 (fixed in
+/// net10.0) that can make the SDK throw a bare "Broken pipe" before it has captured the child's exit code.
+/// Serializing these classes against each other sharply cuts how often that race is hit.
+/// </summary>
+[CollectionDefinition(nameof(StdioChildProcessGroup), DisableParallelization = true)]
+public sealed class StdioChildProcessGroup;
+
+[Collection(nameof(StdioChildProcessGroup))]
 public sealed class CliTests : IDisposable
 {
     private readonly TempDirectory _dir = new();

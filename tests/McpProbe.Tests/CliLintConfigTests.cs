@@ -6,6 +6,7 @@ using static McpProbe.Tests.TestSupport.SchemaTools;
 
 namespace McpProbe.Tests;
 
+[Collection(nameof(StdioChildProcessGroup))]
 public sealed class CliLintConfigTests : IDisposable
 {
     private const string Undescribed = """{"type":"object","properties":{"city":{"type":"string"}}}""";
