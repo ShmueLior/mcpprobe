@@ -119,7 +119,21 @@ public sealed class CliLintBaselineTests : IDisposable
         var bad = Write("bad.json", """{"findings":[]}""");
         (exit, _, error) = await LintAsync("--stdio", "does-not-exist-mcpprobe", "--baseline", bad, "--report", report);
         Assert.Equal(2, exit);
+        Assert.Contains(bad, error, StringComparison.Ordinal);
         Assert.Contains("has no 'formatVersion'", error, StringComparison.Ordinal);
+
+        var notJson = Write("notjson.json", "nope");
+        (exit, _, error) = await LintAsync("--stdio", "does-not-exist-mcpprobe", "--baseline", notJson, "--report", report);
+        Assert.Equal(2, exit);
+        Assert.Contains(notJson, error, StringComparison.Ordinal);
+        Assert.Contains("not valid JSON", error, StringComparison.Ordinal);
+
+        // A tool-surface snapshot (no 'findings' array) passed where a lint baseline is expected.
+        var wrongKind = Write("snapshot.json", """{"formatVersion":1,"tools":[]}""");
+        (exit, _, error) = await LintAsync("--stdio", "does-not-exist-mcpprobe", "--baseline", wrongKind, "--report", report);
+        Assert.Equal(2, exit);
+        Assert.Contains(wrongKind, error, StringComparison.Ordinal);
+        Assert.Contains("has no 'findings' array", error, StringComparison.Ordinal);
 
         (exit, _, error) = await LintAsync("--stdio", "does-not-exist-mcpprobe", "--baseline", bad, "--write-baseline", missing);
         Assert.Equal(2, exit);

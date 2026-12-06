@@ -162,6 +162,50 @@ public sealed class CliTests : IDisposable
         var (exit, _, error) = await RunAsync("diff", "--baseline", baseline, "--from-file", current);
 
         Assert.Equal(ExitCodes.Error, exit);
+        Assert.Contains(baseline, error, StringComparison.Ordinal);
+        Assert.Contains("not valid JSON", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Diff_BaselineMissingFormatVersionIsAnError()
+    {
+        var baseline = _dir.File("bad.json");
+        File.WriteAllText(baseline, """{"tools":[]}""");
+        var current = WriteSurface("current.json", Surface(Tool("keep")));
+
+        var (exit, _, error) = await RunAsync("diff", "--baseline", baseline, "--from-file", current);
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Contains(baseline, error, StringComparison.Ordinal);
+        Assert.Contains("has no 'formatVersion'", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Diff_BaselineOfTheWrongKindIsAnError()
+    {
+        // A lint baseline file (no 'tools' array) passed where a snapshot is expected.
+        var baseline = _dir.File("bad.json");
+        File.WriteAllText(baseline, """{"formatVersion":1,"findings":[]}""");
+        var current = WriteSurface("current.json", Surface(Tool("keep")));
+
+        var (exit, _, error) = await RunAsync("diff", "--baseline", baseline, "--from-file", current);
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Contains(baseline, error, StringComparison.Ordinal);
+        Assert.Contains("has no 'tools' array", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Diff_CorruptFromFileSurfaceIsAnError()
+    {
+        var baseline = WriteSurface("base.json", Surface(Tool("keep")));
+        var current = _dir.File("current.json");
+        File.WriteAllText(current, "nope");
+
+        var (exit, _, error) = await RunAsync("diff", "--baseline", baseline, "--from-file", current);
+
+        Assert.Equal(ExitCodes.Error, exit);
+        Assert.Contains(current, error, StringComparison.Ordinal);
         Assert.Contains("not valid JSON", error, StringComparison.Ordinal);
     }
 
