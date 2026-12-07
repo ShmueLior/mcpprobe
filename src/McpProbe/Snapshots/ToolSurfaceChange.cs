@@ -85,11 +85,60 @@ public enum ToolSurfaceChangeKind
 
     /// <summary>A tool's `_meta` field changed. Opaque extension data, so this is non-breaking.</summary>
     MetaChanged,
+
+    /// <summary>A prompt was added.</summary>
+    PromptAdded,
+
+    /// <summary>A prompt was removed.</summary>
+    PromptRemoved,
+
+    /// <summary>A prompt's title changed. Non-breaking.</summary>
+    PromptTitleChanged,
+
+    /// <summary>A prompt's description changed. Non-breaking.</summary>
+    PromptDescriptionChanged,
+
+    /// <summary>A prompt argument was added.</summary>
+    PromptArgumentAdded,
+
+    /// <summary>A prompt argument was removed.</summary>
+    PromptArgumentRemoved,
+
+    /// <summary>A prompt argument became required.</summary>
+    PromptArgumentBecameRequired,
+
+    /// <summary>A prompt argument became optional.</summary>
+    PromptArgumentBecameOptional,
+
+    /// <summary>A prompt argument's description changed. Non-breaking.</summary>
+    PromptArgumentDescriptionChanged,
+
+    /// <summary>A resource template was added.</summary>
+    ResourceTemplateAdded,
+
+    /// <summary>A resource template was removed.</summary>
+    ResourceTemplateRemoved,
+
+    /// <summary>A resource template's name, title, description or MIME type changed.</summary>
+    ResourceTemplateChanged,
+
+    /// <summary>A listed resource was added.</summary>
+    ResourceAdded,
+
+    /// <summary>A listed resource was removed.</summary>
+    ResourceRemoved,
+
+    /// <summary>A listed resource's name, title, description or MIME type changed.</summary>
+    ResourceChanged,
 }
 
 /// <summary>One difference between a baseline and a current tool surface.</summary>
-/// <param name="ToolName">The tool the change belongs to.</param>
-/// <param name="Path">Where in the tool the change is, for example <c>input.city</c>, <c>input.tags[]</c> or <c>output.temperature</c>; <see langword="null"/> for tool-level changes.</param>
+/// <param name="ToolName">
+/// The entity the change belongs to: a tool name for tool-related <see cref="ToolSurfaceChangeKind"/> values, a
+/// prompt name for the <c>Prompt*</c> kinds, or a resource template's <c>uriTemplate</c> / a resource's <c>uri</c>
+/// for the <c>ResourceTemplate*</c> / <c>Resource*</c> kinds.
+/// </param>
+/// <param name="Path">Where in the tool the change is, for example <c>input.city</c>, <c>input.tags[]</c> or <c>output.temperature</c>; <see langword="null"/> for tool-level (or prompt-, template- or resource-level) changes.</param>
 /// <param name="Kind">What changed.</param>
 /// <param name="Severity">Whether the change can break clients.</param>
 /// <param name="Message">A one-line, human-readable description.</param>
@@ -138,6 +187,21 @@ public sealed record ToolSurfaceChange(string ToolName, string? Path, ToolSurfac
         ToolSurfaceChangeKind.ConstraintChanged => "Constraint changed",
         ToolSurfaceChangeKind.IconsChanged => "Icons changed",
         ToolSurfaceChangeKind.MetaChanged => "Meta changed",
+        ToolSurfaceChangeKind.PromptAdded => "Prompt added",
+        ToolSurfaceChangeKind.PromptRemoved => "Prompt removed",
+        ToolSurfaceChangeKind.PromptTitleChanged => "Prompt title changed",
+        ToolSurfaceChangeKind.PromptDescriptionChanged => "Prompt description changed",
+        ToolSurfaceChangeKind.PromptArgumentAdded => "Prompt argument added",
+        ToolSurfaceChangeKind.PromptArgumentRemoved => "Prompt argument removed",
+        ToolSurfaceChangeKind.PromptArgumentBecameRequired => "Prompt argument became required",
+        ToolSurfaceChangeKind.PromptArgumentBecameOptional => "Prompt argument became optional",
+        ToolSurfaceChangeKind.PromptArgumentDescriptionChanged => "Prompt argument description changed",
+        ToolSurfaceChangeKind.ResourceTemplateAdded => "Resource template added",
+        ToolSurfaceChangeKind.ResourceTemplateRemoved => "Resource template removed",
+        ToolSurfaceChangeKind.ResourceTemplateChanged => "Resource template changed",
+        ToolSurfaceChangeKind.ResourceAdded => "Resource added",
+        ToolSurfaceChangeKind.ResourceRemoved => "Resource removed",
+        ToolSurfaceChangeKind.ResourceChanged => "Resource changed",
         _ => kind.ToString(),
     };
 }

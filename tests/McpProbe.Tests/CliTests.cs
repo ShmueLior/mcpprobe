@@ -101,6 +101,48 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task Snapshot_CapturesPromptsAndResourceTemplatesByDefault_ButNotListedResources()
+    {
+        var snapshot = _dir.File("mcp-tools.json");
+
+        var (exit, output, error) = await RunAsync("snapshot", "--stdio", StdioCommand, "--out", snapshot);
+
+        Assert.True(exit == 0, error);
+        Assert.Contains("Wrote 3 tool(s), 1 prompt(s), 0 resource template(s) to ", output, StringComparison.Ordinal);
+        var json = File.ReadAllText(snapshot);
+        Assert.Contains("\"plan_trip\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"resources\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Snapshot_WithResourcesFlag_AlsoCapturesListedResources()
+    {
+        var snapshot = _dir.File("mcp-tools.json");
+
+        var (exit, output, error) = await RunAsync("snapshot", "--stdio", StdioCommand, "--out", snapshot, "--resources");
+
+        Assert.True(exit == 0, error);
+        Assert.Contains("Wrote 3 tool(s), 1 prompt(s), 0 resource template(s), 1 resource(s) to ", output, StringComparison.Ordinal);
+        Assert.Contains("\"weather://cities\"", File.ReadAllText(snapshot), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Diff_WithResourcesFlag_ComparesListedResources()
+    {
+        var withoutResources = _dir.File("mcp-tools.json");
+        Assert.Equal(0, (await RunAsync("snapshot", "--stdio", StdioCommand, "--out", withoutResources, "--resources")).Exit);
+
+        // Without --resources on diff, the current side opts out (null), so the baseline's captured resource is skipped, not reported as removed.
+        var (quietExit, quietOutput, _) = await RunAsync("diff", "--stdio", StdioCommand, "--baseline", withoutResources);
+        Assert.Equal(0, quietExit);
+        Assert.Contains("Tool surface unchanged.", quietOutput, StringComparison.Ordinal);
+
+        var (exit, output, error) = await RunAsync("diff", "--stdio", StdioCommand, "--baseline", withoutResources, "--resources");
+        Assert.True(exit == 0, error);
+        Assert.Contains("Tool surface unchanged.", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Lint_SampleServerOverStdio_Passes()
     {
         var (exit, output, error) = await RunAsync("lint", "--stdio", StdioCommand);

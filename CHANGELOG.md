@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Tool snapshots can also record and compare prompts and resource templates declared by the server (names, descriptions, prompt arguments, and template URIs). `formatVersion` stays 1: the sections are omitted when not captured, so existing tool-only snapshot files keep loading and comparing tools unchanged. A removed prompt or resource template, a removed or newly-required prompt argument, or a changed resource template `mimeType` is breaking; everything else (added prompts, added optional arguments, title/description changes) is non-breaking. Listed resources (`resources/list`) are opt-in only, via `SnapshotOptions.IncludeResources` or the CLI's `--resources` flag on `snapshot` and `diff`, since a file-style server can list hundreds or thousands of them.
+
 ## [1.0.0] - 2026-12-06
 
 1.0.0 is the first stable release. The public API and rule IDs listed in `docs/compatibility.md` are now covered by semver: breaking changes only in a major version.
