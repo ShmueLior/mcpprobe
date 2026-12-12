@@ -95,6 +95,34 @@ public sealed class ToolSurfacePromptsAndResourcesTests
         Assert.False(diff.HasChanges);
     }
 
+    [Fact]
+    public void Compare_BaselineHasPromptsButServerDroppedTheCapability_ReportsPromptsRemoved()
+    {
+        // Unlike a legacy baseline (null), a real baseline that captured prompts is something to compare
+        // against: a current side with Prompts == null because the server no longer has the capability is a
+        // real, reportable loss, not "not captured."
+        var baseline = SurfaceWith(prompts: [Prompt("greet")]);
+        var current = ToolSurface.FromTools([Tool("t")], prompts: null, resourceTemplates: null, resources: null);
+
+        var change = Assert.Single(ToolSurfaceComparer.Compare(baseline, current).Changes);
+
+        Assert.Equal(ToolSurfaceChangeKind.PromptRemoved, change.Kind);
+        Assert.Equal(ChangeSeverity.Breaking, change.Severity);
+        Assert.Equal("greet", change.ToolName);
+    }
+
+    [Fact]
+    public void Compare_BaselineHasResourceTemplatesButServerDroppedTheCapability_ReportsTemplatesRemoved()
+    {
+        var baseline = SurfaceWith(templates: [Template("file:///{path}")]);
+        var current = ToolSurface.FromTools([Tool("t")], prompts: null, resourceTemplates: null, resources: null);
+
+        var change = Assert.Single(ToolSurfaceComparer.Compare(baseline, current).Changes);
+
+        Assert.Equal(ToolSurfaceChangeKind.ResourceTemplateRemoved, change.Kind);
+        Assert.Equal(ChangeSeverity.Breaking, change.Severity);
+    }
+
     // --- Prompts ----------------------------------------------------------------------------------------------
 
     [Fact]
@@ -205,6 +233,16 @@ public sealed class ToolSurfacePromptsAndResourcesTests
         Assert.Throws<ArgumentException>(() => SurfaceWith(prompts: [Prompt("greet"), Prompt("greet")]));
     }
 
+    [Fact]
+    public void DuplicatePromptArgumentName_ThrowsArgumentExceptionAtCapture_InsteadOfCrashingDuringCompare()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => SurfaceWith(
+            prompts: [Prompt("greet", arguments: [Argument("name"), Argument("name")])]));
+
+        Assert.Contains("name", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("greet", ex.Message, StringComparison.Ordinal);
+    }
+
     // --- Resource templates -------------------------------------------------------------------------------------
 
     [Fact]
@@ -223,18 +261,30 @@ public sealed class ToolSurfacePromptsAndResourcesTests
     }
 
     [Fact]
-    public void ResourceTemplateMimeTypeAdded_IsBreaking_AndRemovedIsNonBreaking()
+    public void ResourceTemplateMimeTypeAdded_IsNonBreaking_AndRemovedIsBreaking()
     {
         var noMime = SurfaceWith(templates: [Template("file:///{path}", mimeType: null)]);
         var withMime = SurfaceWith(templates: [Template("file:///{path}", mimeType: "text/plain")]);
 
         var added = Assert.Single(ToolSurfaceComparer.Compare(noMime, withMime).Changes);
         Assert.Equal(ToolSurfaceChangeKind.ResourceTemplateChanged, added.Kind);
-        Assert.Equal(ChangeSeverity.Breaking, added.Severity);
+        Assert.Equal(ChangeSeverity.NonBreaking, added.Severity);
 
         var removed = Assert.Single(ToolSurfaceComparer.Compare(withMime, noMime).Changes);
         Assert.Equal(ToolSurfaceChangeKind.ResourceTemplateChanged, removed.Kind);
-        Assert.Equal(ChangeSeverity.NonBreaking, removed.Severity);
+        Assert.Equal(ChangeSeverity.Breaking, removed.Severity);
+    }
+
+    [Fact]
+    public void ResourceTemplateMimeTypeChanged_IsBreaking()
+    {
+        var old = SurfaceWith(templates: [Template("file:///{path}", mimeType: "text/plain")]);
+        var current = SurfaceWith(templates: [Template("file:///{path}", mimeType: "text/markdown")]);
+
+        var change = Assert.Single(ToolSurfaceComparer.Compare(old, current).Changes);
+
+        Assert.Equal(ToolSurfaceChangeKind.ResourceTemplateChanged, change.Kind);
+        Assert.Equal(ChangeSeverity.Breaking, change.Severity);
     }
 
     [Fact]

@@ -484,6 +484,22 @@ public sealed class ToolSurface
         {
             prompts.Sort((x, y) => string.CompareOrdinal(x.Name, y.Name));
             CheckDuplicates(prompts, p => p.Name, "prompt name");
+
+            foreach (var prompt in prompts)
+            {
+                if (prompt.Arguments is { Count: > 1 } arguments)
+                {
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var argument in arguments)
+                    {
+                        if (!seen.Add(argument.Name))
+                        {
+                            throw new ArgumentException(
+                                $"Duplicate prompt argument '{argument.Name}' in prompt '{prompt.Name}'.", nameof(prompts));
+                        }
+                    }
+                }
+            }
         }
 
         if (resourceTemplates is not null)

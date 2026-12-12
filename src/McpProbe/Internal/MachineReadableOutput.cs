@@ -50,6 +50,21 @@ internal static class MachineReadableOutput
         (ToolSurfaceChangeKind.ConstraintChanged, "Schema constraint changed"),
         (ToolSurfaceChangeKind.IconsChanged, "Tool icons changed"),
         (ToolSurfaceChangeKind.MetaChanged, "Tool `_meta` field changed"),
+        (ToolSurfaceChangeKind.PromptAdded, "Prompt was added"),
+        (ToolSurfaceChangeKind.PromptRemoved, "Prompt was removed"),
+        (ToolSurfaceChangeKind.PromptTitleChanged, "Prompt title changed"),
+        (ToolSurfaceChangeKind.PromptDescriptionChanged, "Prompt description changed"),
+        (ToolSurfaceChangeKind.PromptArgumentAdded, "Prompt argument was added"),
+        (ToolSurfaceChangeKind.PromptArgumentRemoved, "Prompt argument was removed"),
+        (ToolSurfaceChangeKind.PromptArgumentBecameRequired, "Prompt argument became required"),
+        (ToolSurfaceChangeKind.PromptArgumentBecameOptional, "Prompt argument became optional"),
+        (ToolSurfaceChangeKind.PromptArgumentDescriptionChanged, "Prompt argument description changed"),
+        (ToolSurfaceChangeKind.ResourceTemplateAdded, "Resource template was added"),
+        (ToolSurfaceChangeKind.ResourceTemplateRemoved, "Resource template was removed"),
+        (ToolSurfaceChangeKind.ResourceTemplateChanged, "Resource template name, title, description or MIME type changed"),
+        (ToolSurfaceChangeKind.ResourceAdded, "Resource was added"),
+        (ToolSurfaceChangeKind.ResourceRemoved, "Resource was removed"),
+        (ToolSurfaceChangeKind.ResourceChanged, "Resource name, title, description or MIME type changed"),
     ];
 
     public static string LintJson(LintReport report, bool failed)

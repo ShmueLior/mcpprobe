@@ -113,20 +113,24 @@ public static class ToolSurfaceComparer
             }
         }
 
-        // A null side (a legacy tool-only snapshot, or resources that were never opted into) means "not captured,"
-        // not "declares none," so the whole section is skipped rather than reported as a wholesale removal/addition.
-        if (baseline.Prompts is { } oldPrompts && current.Prompts is { } curPrompts)
+        // A null baseline (a legacy tool-only snapshot) means "not captured at the time," not "declares none," so
+        // prompts/resource templates are skipped only then: once there is a baseline to compare, a current side
+        // that dropped the capability is a real, reportable removal, not treated as "not captured" either.
+        if (baseline.Prompts is { } oldPrompts)
         {
-            ComparePrompts(oldPrompts, curPrompts, changes);
+            ComparePrompts(oldPrompts, current.Prompts ?? [], changes);
         }
 
-        if (baseline.ResourceTemplates is { } oldTemplates && current.ResourceTemplates is { } curTemplates)
+        if (baseline.ResourceTemplates is { } oldTemplates)
         {
-            CompareResourceLike(oldTemplates, curTemplates, t => t.UriTemplate, t => (t.Name, t.Title, t.Description, t.MimeType),
+            CompareResourceLike(oldTemplates, current.ResourceTemplates ?? [], t => t.UriTemplate, t => (t.Name, t.Title, t.Description, t.MimeType),
                 ToolSurfaceChangeKind.ResourceTemplateAdded, ToolSurfaceChangeKind.ResourceTemplateRemoved, ToolSurfaceChangeKind.ResourceTemplateChanged,
                 "Resource template", changes);
         }
 
+        // Resources stay gated on both sides: unlike prompts/resource templates, this section is opt-in
+        // (SnapshotOptions.IncludeResources), so a null here just as often means "opted out this run" as
+        // "capability absent," and flipping the opt-in off must not look like every resource was removed.
         if (baseline.Resources is { } oldResources && current.Resources is { } curResources)
         {
             CompareResourceLike(oldResources, curResources, r => r.Uri, r => (r.Name, r.Title, r.Description, r.MimeType),
@@ -342,9 +346,9 @@ public static class ToolSurfaceComparer
 
             if (!string.Equals(oldMimeType, curMimeType, StringComparison.Ordinal))
             {
-                // What a client reads: a removed mimeType loosens (any consumer that checked it still worked before and
-                // still does), an added or changed one is a new or different promise a client may now rely on or reject.
-                var severity = oldMimeType is not null && curMimeType is null ? ChangeSeverity.NonBreaking : ChangeSeverity.Breaking;
+                // What a client reads: an added mimeType is a new promise nothing depended on before, so it's
+                // non-breaking; a removed or changed one can break a client that already relied on the old value.
+                var severity = oldMimeType is null && curMimeType is not null ? ChangeSeverity.NonBreaking : ChangeSeverity.Breaking;
                 changes.Add(new(id, null, changedKind, severity,
                     $"{noun} 'mimeType' changed from {QuoteChangedText(oldMimeType)} to {QuoteChangedText(curMimeType)}."));
             }
