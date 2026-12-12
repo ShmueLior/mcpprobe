@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Pinned `System.Text.Json` to 10.0.16, since the version NuGet was otherwise resolving had two known high-severity denial-of-service advisories ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), [GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89)), which failed restore (`NU1903`). `Directory.Packages.props` now also enables `CentralPackageTransitivePinningEnabled`, so this pin reaches the transitive reference instead of only direct ones.
+
 ## [1.0.0] - 2026-12-06
 
 1.0.0 is the first stable release. The public API and rule IDs listed in `docs/compatibility.md` are now covered by semver: breaking changes only in a major version.
