@@ -100,13 +100,17 @@
       "additionalProperties": false,
       "required": ["tool", "kind", "severity", "message"],
       "properties": {
-        "tool": { "type": "string" },
+        "tool": { "description": "A tool name for tool-level kinds; a prompt name for the prompt-* kinds; a resource template's uriTemplate or a resource's uri for the resource-template-* / resource-* kinds.", "type": "string" },
         "path": { "description": "Where in the tool, for example input.city. Omitted for tool-level changes.", "type": "string" },
         "kind": {
           "enum": [
             "tool-added", "tool-removed", "title-changed", "description-changed", "annotations-changed",
             "property-added", "property-removed", "became-required", "became-optional", "type-changed",
-            "enum-changed", "output-schema-added", "output-schema-removed", "keyword-changed", "constraint-changed", "icons-changed"
+            "enum-changed", "output-schema-added", "output-schema-removed", "keyword-changed", "constraint-changed", "icons-changed",
+            "meta-changed", "prompt-added", "prompt-removed", "prompt-title-changed", "prompt-description-changed",
+            "prompt-argument-added", "prompt-argument-removed", "prompt-argument-became-required", "prompt-argument-became-optional",
+            "prompt-argument-description-changed", "resource-template-added", "resource-template-removed", "resource-template-changed",
+            "resource-added", "resource-removed", "resource-changed"
           ]
         },
         "severity": { "enum": ["breaking", "nonBreaking"] },

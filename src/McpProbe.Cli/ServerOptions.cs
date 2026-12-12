@@ -131,8 +131,8 @@ internal sealed class ServerOptions
     /// <summary>The <c>--from-file</c> snapshot path as typed, or null when the surface comes from a server.</summary>
     internal string? FromFilePath(ParseResult parse) => _file is null ? null : parse.GetValue(_file);
 
-    public async Task<ToolSurface> CaptureAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken) =>
-        (await CaptureCoreAsync(parse, stderr, includeListedContracts: false, includeResources: false, cancellationToken).ConfigureAwait(false)).Surface;
+    public async Task<ToolSurface> CaptureAsync(ParseResult parse, TextWriter stderr, CancellationToken cancellationToken, bool includeResources = false) =>
+        (await CaptureCoreAsync(parse, stderr, includeListedContracts: false, includeResources, cancellationToken).ConfigureAwait(false)).Surface;
 
     public async Task<(ToolSurface Surface, LintListedContracts? Contracts)> CaptureForLintAsync(ParseResult parse, TextWriter stderr, bool includeResources, CancellationToken cancellationToken) =>
         await CaptureCoreAsync(parse, stderr, includeListedContracts: true, includeResources, cancellationToken).ConfigureAwait(false);
@@ -178,7 +178,7 @@ internal sealed class ServerOptions
             {
                 if (!includeListedContracts)
                 {
-                    return (await ToolSurface.CaptureAsync(client, timeout.Token).ConfigureAwait(false), null);
+                    return (await ToolSurface.CaptureAsync(client, includeResources, timeout.Token).ConfigureAwait(false), null);
                 }
 
                 var contracts = await ListedContracts.ListAsync(client, includeResources, timeout.Token).ConfigureAwait(false);

@@ -3,11 +3,17 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [Unreleased]
 
 ### Added
 
+- A GitLab CI template (`templates/gitlab-ci/mcpprobe.gitlab-ci.yml`) that installs `McpProbe.Cli` and runs `diff` and `lint`, matching the GitHub Action and the Azure Pipelines template. Include it and extend `.mcpprobe-check` from your own job.
+- Tool snapshots can also record and compare prompts and resource templates declared by the server (names, descriptions, prompt arguments, and template URIs). `formatVersion` stays 1: the sections are omitted when not captured, so existing tool-only snapshot files keep loading and comparing tools unchanged. Once a baseline has captured prompts or resource templates, a server that later drops the capability is reported as removing all of them, not silently skipped. A removed prompt, resource template or resource, a removed or newly-required prompt argument, or a removed or changed `mimeType`, is breaking; everything else (added prompts, added optional arguments, an added `mimeType`, title/description changes) is non-breaking. Listed resources (`resources/list`) are opt-in only, via `SnapshotOptions.IncludeResources` or the CLI's `--resources` flag on `snapshot` and `diff`, since a file-style server can list hundreds or thousands of them, and stay skipped (not "all removed") when either side opted out.
 - MCPP030: flags the server's initialize `instructions` when they are longer than `LintOptions.MaxServerInstructionsLength` (4000 characters by default) or contain the same tool-poisoning patterns MCPP029 looks for in descriptions (model-directed phrases, invisible or bidi control characters, long encoded blobs). Missing `instructions` is not a finding, since the field is optional in the spec. Runs when a live server's instructions are listed; a `--from-file` snapshot has tools only, so it does not run there.
+
+### Fixed
+
+- Pinned `System.Text.Json` to 10.0.16, since the version NuGet was otherwise resolving had two known high-severity denial-of-service advisories ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), [GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89)), which failed restore (`NU1903`). `Directory.Packages.props` now also enables `CentralPackageTransitivePinningEnabled`, so this pin reaches the transitive reference instead of only direct ones.
 
 ## [1.0.0] - 2026-12-06
 

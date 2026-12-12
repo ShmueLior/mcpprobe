@@ -50,7 +50,7 @@ bump may force a matching signature change in McpProbe; that would be called out
 | Sampling | `McpProbeHostOptions.EnableSampling`, `McpProbeHost.Sampling`, `SamplingScript` (`Respond`, `Reject`, `Cancel`, `RespondWith`), `SamplingExchange`, `McpAssert.That(SamplingScript)`, `SamplingAssertions`. New this release; `Reject()` and `Cancel()` make the sampling call throw, since there is no "declined" value for a model response. |
 | Exceptions | `McpProbeAssertionException`, `McpProbeSnapshotException` |
 | Snapshot verify | `ToolSnapshot.Verify`/`VerifyAsync`/`GetReceivedPath`/`DefaultFileName`, `McpProbeHost.VerifyToolSnapshotAsync`, `SnapshotOptions` |
-| Snapshot model | `ToolSurface`, `ToolContract`, `ToolContractAnnotations`, `IconContract`. New optional properties may be added. |
+| Snapshot model | `ToolSurface` (including `.Prompts`, `.ResourceTemplates`, `.Resources`), `ToolContract`, `ToolContractAnnotations`, `IconContract`, `PromptContract`, `PromptArgumentContract`, `ResourceTemplateContract`, `ResourceContract`. New optional properties may be added. |
 | Diff | `ToolSurfaceComparer.Compare` (including the overload that takes a `toolNameFilters` collection), `ToolSurfaceDiff` (including `.SuggestedVersionBump`), `ToolSurfaceChange`, `ChangeSeverity`, `SuggestedVersionBump`. The API shape is settled; breaking-change *classification* (and so the suggested bump) can still get more precise over time, called out under "Changed" in the CHANGELOG. `ToolSurfaceDiff.ToJson()`'s `summary.suggestedVersionBump` is a new, optional field in report format 1 (see "Files and machine-readable output" below: new fields are additive and don't bump `formatVersion`). |
 | Lint core options | `LintOptions.Strict`, `FailOn`, `Severities`, `Suppressions`, `Baseline`, `CheckNestedParameters`, `LintResources`, `ToolNameFilters` |
 | Lint results | `LintReport`, `LintFinding`, `LintSeverity`, `LintTargetKind` |
@@ -82,8 +82,8 @@ they cover is inherently open-ended:
 |---|---|
 | Commands | `snapshot`, `diff`, `lint` |
 | Connection options (shared) | `--stdio`, `--http`, `--transport` (`auto`, `streamable-http`, `sse`), `--header`, `--header-env`, `--bearer-env`, `--env`, `--cwd`, `--timeout` (default 60); `--from-file` on `diff` and `lint` |
-| `snapshot` | `--out`/`-o` (default `mcp-tools.json`) |
-| `diff` | `--baseline`/`-b` (default `mcp-tools.json`), `--fail-on-non-breaking` |
+| `snapshot` | `--out`/`-o` (default `mcp-tools.json`), `--resources` |
+| `diff` | `--baseline`/`-b` (default `mcp-tools.json`), `--fail-on-non-breaking`, `--resources` |
 | `lint` | `--fail-on` (default `warning`), `--rule RULE=severity` (repeatable), `--nested`, `--strict`, `--resources`, `--config`, `--no-config`, `--baseline`, `--write-baseline`, `--min-description-length` (the flag itself is stable; see the library table above for the caveat on what it actually tunes) |
 | `--tool` (`diff` and `lint`) | Repeatable glob pattern (`*` and `?`, case-sensitive) that limits the run to matching tool names; prompts and resources are still checked. A pattern that matches no tool is exit `2`. |
 | Output flags (`diff` and `lint`) | `--format text\|json\|sarif` (default `text`), `--sarif <file>`, `--report <file>` |
@@ -105,7 +105,7 @@ New optional fields may be added to any of these without a version bump, unless 
 
 | File or format | Stability |
 |---|---|
-| Snapshot file (`mcp-tools.json`, [format](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#snapshot-file-format)) | Stable. `formatVersion: 1`; `ToolSurface.Parse` rejects any other value, so a future format 2 needs a newer McpProbe to read it. `*.received.json` naming is also stable. |
+| Snapshot file (`mcp-tools.json`, [format](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#snapshot-file-format)) | Stable. `formatVersion: 1`; `ToolSurface.Parse` rejects any other value, so a future format 2 needs a newer McpProbe to read it. The optional `prompts`, `resourceTemplates` and `resources` top-level arrays are additive and were added without a version bump; a snapshot missing one of them is read as "not captured," not as "declares none." `*.received.json` naming is also stable. |
 | `mcpprobe.json` config file ([format](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#config-file-and-ignore-rules), [schema](https://github.com/ShmueLior/mcpprobe/blob/main/docs/mcpprobe.schema.json)) | Stable keys as documented. The reader is strict: an unknown key, wrong type, or unknown rule id is exit 2. That means a CLI older than a key is rejected rather than silently ignoring it; that is intentional, not a compatibility bug, but it means a newer config file is not safe to use with an older pinned CLI. |
 | Lint baseline file ([format](https://github.com/ShmueLior/mcpprobe/blob/main/README.md#lint-baseline)) | Stable. `CurrentFormatVersion = 1`; entries are a rule id, a tool/prompt/resource name, and an optional parameter. |
 | JSON report (format 1, [schema](https://github.com/ShmueLior/mcpprobe/blob/main/docs/mcpprobe-report.schema.json)) | Stable for the documented fields. The schema itself says fields may be added in later versions and `formatVersion` only changes on a breaking shape change; this page follows that same rule. |
@@ -174,8 +174,8 @@ The README's [Limitations](https://github.com/ShmueLior/mcpprobe/blob/main/READM
   change to review by hand. (Lint's MCPP008 is different: it unions `allOf` branches when checking `required`
   against `properties`.)
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
-- Snapshots cover the tool surface only, including icons and `_meta`, not prompts, resources, resource templates,
-  or the Tasks `execution` field.
+- Snapshots cover the tool surface (including icons and `_meta`), prompts and resource templates, and (with
+  `--resources`/`SnapshotOptions.IncludeResources`) listed resources. The Tasks `execution` field is not covered.
 - `--from-file` lints the tools in that snapshot only: no prompts, no resources, no MCPP028 icon checks, no MCPP030 instructions check.
 - There is no WebSocket transport.
 - CI runs the test suite with xUnit v3; the packed library is smoke-tested against NUnit, MSTest, and TUnit
