@@ -519,24 +519,23 @@ If you cannot reference the GitHub repo, install the tool and run the same comma
 
 ### GitLab CI
 
-Include the job template in this repository and extend it from your own job:
+McpProbe is hosted on GitHub, not GitLab, so pull the job template with `include: remote` and extend it from your own job:
 
 ```yaml
 include:
-  - project: 'ShmueLior/mcpprobe'
-    ref: v1.0.0
-    file: 'templates/gitlab-ci/mcpprobe.gitlab-ci.yml'
+  - remote: 'https://raw.githubusercontent.com/ShmueLior/mcpprobe/main/templates/gitlab-ci/mcpprobe.gitlab-ci.yml'
 
 mcp-tool-surface:
   extends: .mcpprobe-check
   image: mcr.microsoft.com/dotnet/sdk:10.0
   needs: ["build"]
   variables:
+    MCPPROBE_REF: main
     MCPPROBE_STDIO: 'dotnet run --no-build --project src/MyServer -c Release'
     MCPPROBE_BASELINE: mcp-tools.json
 ```
 
-The job clones McpProbe at `MCPPROBE_REF` (default `v1.0.0`) and runs the same `action/run.sh` script as the Action and the Azure Pipelines template, so it takes the same `MCPPROBE_*` variables, including `MCPPROBE_STRICT`, `MCPPROBE_TRANSPORT`, `MCPPROBE_REPORT`, `MCPPROBE_CONFIG`, `MCPPROBE_LINT_BASELINE`, `MCPPROBE_BEARER_ENV`, `MCPPROBE_HEADER_ENV` and `MCPPROBE_TOOL`. It needs bash, git and a .NET 8 or .NET 10 SDK on `PATH` (the `dotnet/sdk` image above, or install one in `before_script`). The job does not publish an artifact by default; add that in your own job if you set `MCPPROBE_REPORT`:
+`include: remote` pins whatever ref is in the URL (`main` above); once a release tag contains this file, point both the URL and `MCPPROBE_REF` at that tag instead of `main`. The job clones McpProbe at `MCPPROBE_REF` and runs the same `action/run.sh` script as the Action and the Azure Pipelines template, so it takes the same `MCPPROBE_*` variables, including `MCPPROBE_STRICT`, `MCPPROBE_TRANSPORT`, `MCPPROBE_REPORT`, `MCPPROBE_CONFIG`, `MCPPROBE_LINT_BASELINE`, `MCPPROBE_BEARER_ENV`, `MCPPROBE_HEADER_ENV` and `MCPPROBE_TOOL`. It needs bash, git and a .NET 8 or .NET 10 SDK on `PATH` (the `dotnet/sdk` image above, or install one in `before_script`). The job does not publish an artifact by default; add that in your own job if you set `MCPPROBE_REPORT`:
 
 ```yaml
   variables:
