@@ -113,6 +113,31 @@ public static class ToolSurfaceComparer
             }
         }
 
+        // A null baseline (a legacy tool-only snapshot) means "not captured at the time," not "declares none," so
+        // prompts/resource templates are skipped only then: once there is a baseline to compare, a current side
+        // that dropped the capability is a real, reportable removal, not treated as "not captured" either.
+        if (baseline.Prompts is { } oldPrompts)
+        {
+            ComparePrompts(oldPrompts, current.Prompts ?? [], changes);
+        }
+
+        if (baseline.ResourceTemplates is { } oldTemplates)
+        {
+            CompareResourceLike(oldTemplates, current.ResourceTemplates ?? [], t => t.UriTemplate, t => (t.Name, t.Title, t.Description, t.MimeType),
+                ToolSurfaceChangeKind.ResourceTemplateAdded, ToolSurfaceChangeKind.ResourceTemplateRemoved, ToolSurfaceChangeKind.ResourceTemplateChanged,
+                "Resource template", changes);
+        }
+
+        // Resources stay gated on both sides: unlike prompts/resource templates, this section is opt-in
+        // (SnapshotOptions.IncludeResources), so a null here just as often means "opted out this run" as
+        // "capability absent," and flipping the opt-in off must not look like every resource was removed.
+        if (baseline.Resources is { } oldResources && current.Resources is { } curResources)
+        {
+            CompareResourceLike(oldResources, curResources, r => r.Uri, r => (r.Name, r.Title, r.Description, r.MimeType),
+                ToolSurfaceChangeKind.ResourceAdded, ToolSurfaceChangeKind.ResourceRemoved, ToolSurfaceChangeKind.ResourceChanged,
+                "Resource", changes);
+        }
+
         var ordered = changes
             .OrderByDescending(c => c.Severity)
             .ThenBy(c => c.ToolName, StringComparer.Ordinal)
@@ -195,6 +220,153 @@ public static class ToolSurfaceComparer
             false => "false",
             null => "unset",
         };
+    }
+
+    private static void ComparePrompts(IReadOnlyList<PromptContract> baseline, IReadOnlyList<PromptContract> current, List<ToolSurfaceChange> changes)
+    {
+        var oldPrompts = baseline.ToDictionary(p => p.Name, StringComparer.Ordinal);
+        var newPrompts = current.ToDictionary(p => p.Name, StringComparer.Ordinal);
+
+        foreach (var old in baseline)
+        {
+            if (!newPrompts.TryGetValue(old.Name, out var cur))
+            {
+                changes.Add(new(old.Name, null, ToolSurfaceChangeKind.PromptRemoved, ChangeSeverity.Breaking, "Prompt was removed."));
+                continue;
+            }
+
+            ComparePrompt(old, cur, changes);
+        }
+
+        foreach (var cur in current)
+        {
+            if (!oldPrompts.ContainsKey(cur.Name))
+            {
+                changes.Add(new(cur.Name, null, ToolSurfaceChangeKind.PromptAdded, ChangeSeverity.NonBreaking, "Prompt was added."));
+            }
+        }
+    }
+
+    private static void ComparePrompt(PromptContract old, PromptContract cur, List<ToolSurfaceChange> changes)
+    {
+        var name = old.Name;
+        if (!string.Equals(old.Title, cur.Title, StringComparison.Ordinal))
+        {
+            changes.Add(TextChange(name, path: null, ToolSurfaceChangeKind.PromptTitleChanged, "Title", old.Title, cur.Title));
+        }
+
+        if (!string.Equals(old.Description, cur.Description, StringComparison.Ordinal))
+        {
+            changes.Add(TextChange(name, path: null, ToolSurfaceChangeKind.PromptDescriptionChanged, "Description", old.Description, cur.Description));
+        }
+
+        var oldArguments = old.Arguments ?? [];
+        var curArguments = cur.Arguments ?? [];
+        var oldArgsByName = oldArguments.ToDictionary(a => a.Name, StringComparer.Ordinal);
+        var curArgsByName = curArguments.ToDictionary(a => a.Name, StringComparer.Ordinal);
+
+        foreach (var oldArg in oldArguments)
+        {
+            if (!curArgsByName.TryGetValue(oldArg.Name, out var curArg))
+            {
+                changes.Add(new(name, oldArg.Name, ToolSurfaceChangeKind.PromptArgumentRemoved, ChangeSeverity.Breaking,
+                    $"Argument '{oldArg.Name}' was removed."));
+                continue;
+            }
+
+            if (!oldArg.Required && curArg.Required)
+            {
+                changes.Add(new(name, oldArg.Name, ToolSurfaceChangeKind.PromptArgumentBecameRequired, ChangeSeverity.Breaking,
+                    $"Argument '{oldArg.Name}' became required."));
+            }
+            else if (oldArg.Required && !curArg.Required)
+            {
+                changes.Add(new(name, oldArg.Name, ToolSurfaceChangeKind.PromptArgumentBecameOptional, ChangeSeverity.NonBreaking,
+                    $"Argument '{oldArg.Name}' became optional."));
+            }
+
+            if (!string.Equals(oldArg.Description, curArg.Description, StringComparison.Ordinal))
+            {
+                changes.Add(TextChange(name, oldArg.Name, ToolSurfaceChangeKind.PromptArgumentDescriptionChanged,
+                    $"Description of argument '{oldArg.Name}'", oldArg.Description, curArg.Description));
+            }
+        }
+
+        foreach (var curArg in curArguments)
+        {
+            if (!oldArgsByName.ContainsKey(curArg.Name))
+            {
+                var severity = curArg.Required ? ChangeSeverity.Breaking : ChangeSeverity.NonBreaking;
+                changes.Add(new(name, curArg.Name, ToolSurfaceChangeKind.PromptArgumentAdded, severity,
+                    $"Argument '{curArg.Name}' was added ({(curArg.Required ? "required" : "optional")})."));
+            }
+        }
+    }
+
+    private static void CompareResourceLike<T>(
+        IReadOnlyList<T> baseline,
+        IReadOnlyList<T> current,
+        Func<T, string> identity,
+        Func<T, (string? Name, string? Title, string? Description, string? MimeType)> fields,
+        ToolSurfaceChangeKind addedKind,
+        ToolSurfaceChangeKind removedKind,
+        ToolSurfaceChangeKind changedKind,
+        string noun,
+        List<ToolSurfaceChange> changes)
+    {
+        var oldByIdentity = baseline.ToDictionary(identity, StringComparer.Ordinal);
+        var newByIdentity = current.ToDictionary(identity, StringComparer.Ordinal);
+
+        foreach (var old in baseline)
+        {
+            var id = identity(old);
+            if (!newByIdentity.TryGetValue(id, out var cur))
+            {
+                changes.Add(new(id, null, removedKind, ChangeSeverity.Breaking, $"{noun} was removed."));
+                continue;
+            }
+
+            var (oldName, oldTitle, oldDescription, oldMimeType) = fields(old);
+            var (curName, curTitle, curDescription, curMimeType) = fields(cur);
+            var changed = new List<string>();
+            if (!string.Equals(oldName, curName, StringComparison.Ordinal))
+            {
+                changed.Add($"name changed from {QuoteChangedText(oldName)} to {QuoteChangedText(curName)}");
+            }
+
+            if (!string.Equals(oldTitle, curTitle, StringComparison.Ordinal))
+            {
+                changed.Add($"title changed from {QuoteChangedText(oldTitle)} to {QuoteChangedText(curTitle)}");
+            }
+
+            if (!string.Equals(oldDescription, curDescription, StringComparison.Ordinal))
+            {
+                changed.Add($"description changed from {QuoteChangedText(oldDescription)} to {QuoteChangedText(curDescription)}");
+            }
+
+            if (!string.Equals(oldMimeType, curMimeType, StringComparison.Ordinal))
+            {
+                // What a client reads: an added mimeType is a new promise nothing depended on before, so it's
+                // non-breaking; a removed or changed one can break a client that already relied on the old value.
+                var severity = oldMimeType is null && curMimeType is not null ? ChangeSeverity.NonBreaking : ChangeSeverity.Breaking;
+                changes.Add(new(id, null, changedKind, severity,
+                    $"{noun} 'mimeType' changed from {QuoteChangedText(oldMimeType)} to {QuoteChangedText(curMimeType)}."));
+            }
+
+            if (changed.Count > 0)
+            {
+                changes.Add(new(id, null, changedKind, ChangeSeverity.NonBreaking, $"{noun} {string.Join(", ", changed)}."));
+            }
+        }
+
+        foreach (var cur in current)
+        {
+            var id = identity(cur);
+            if (!oldByIdentity.ContainsKey(id))
+            {
+                changes.Add(new(id, null, addedKind, ChangeSeverity.NonBreaking, $"{noun} was added."));
+            }
+        }
     }
 
     private static void CompareSchema(Context context, Side side, string path, JsonNode? old, JsonNode? cur)

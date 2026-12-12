@@ -553,15 +553,26 @@ mcp-tool-surface:
   "formatVersion": 1,
   "tools": [
     { "name": "get_forecast", "description": "...", "inputSchema": { }, "outputSchema": { }, "annotations": { } }
+  ],
+  "prompts": [
+    { "name": "plan_trip", "description": "...", "arguments": [ { "name": "city", "description": "...", "required": true } ] }
+  ],
+  "resourceTemplates": [
+    { "uriTemplate": "weather://{city}", "name": "...", "description": "...", "mimeType": "text/plain" }
+  ],
+  "resources": [
+    { "uri": "weather://cities", "name": "...", "description": "...", "mimeType": "text/plain" }
   ]
 }
 ```
 
-Tools are sorted by name and JSON keys are sorted, so diffs stay small. Comparison is semantic: formatting and line endings don't matter.
+Tools, prompts, resource templates and resources are each sorted by their identity (name, or URI/URI template) and JSON keys are sorted, so diffs stay small. Comparison is semantic: formatting and line endings don't matter.
 
 A tool's `icons` are stored when the server declares them, and omitted when there are none, so an existing snapshot without icons stays the same. Icon changes are non-breaking. A `data:` icon is stored as declared, so a large embedded icon makes the snapshot large.
 
 A tool's `_meta` field is stored when the server declares it, and omitted when there is none. `_meta` changes are non-breaking: it's opaque, server-defined extension data with no fixed meaning McpProbe can check.
+
+`prompts` and `resourceTemplates` are captured whenever the server declares the matching capability; `resources` (the `resources/list` result) is captured only with `--resources` on `mcpprobe snapshot`/`mcpprobe diff`, or `SnapshotOptions.IncludeResources` in the library, because a file-style server can list hundreds or thousands of them. A snapshot written before this was tracked has no `prompts`/`resourceTemplates`/`resources` keys at all; `diff` treats a missing key as "not captured," not as "declares none," so an old tool-only snapshot keeps comparing tools without a false "everything removed" diff. Run `mcpprobe snapshot` again to add the new sections. Once a baseline has captured `prompts` or `resourceTemplates`, a current snapshot that dropped the capability is reported as removing all of them, not skipped; `resources` stays skipped (not "all removed") when either side opted out, since that section is itself opt-in. A removed prompt, resource template or resource, a removed or newly-required prompt argument, or a removed or changed resource template/resource `mimeType`, is breaking; an added prompt, resource template or resource, an added optional argument, an added `mimeType`, and title/description changes, are non-breaking.
 
 ## Limitations
 
@@ -569,7 +580,7 @@ A tool's `_meta` field is stored when the server declares it, and omitted when t
 - Only local `$ref`s are followed. Remote refs, `$anchor`/`$id` refs and `$dynamicRef` are compared as plain keywords, and so is `$defs` when such a ref is present.
 - `allOf`, `anyOf` and `oneOf` are walked and classified, but some shapes still fall back to an unclassified, non-breaking `KeywordChanged` ("review by hand"): an `allOf` merge conflict with a differing branch count, an `anyOf`/`oneOf` match with unmatched branches left ambiguous on both sides, a `oneOf` branch added that isn't provably disjoint from the existing ones, `anyOf` and `oneOf` on the same schema, `not`/`if`/`then`/`else`/`dependentSchemas`/`unevaluated*` keywords inside a branch, the OpenAPI `discriminator` keyword itself, and nesting, branch counts or `$ref` expansions past the caps used elsewhere in the comparer.
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
-- Snapshots cover the tool surface, including icons and `_meta`. They do not include prompts, resources, resource templates, or the Tasks `execution` field, so a change there is not reported by `diff`.
+- Snapshots cover the tool surface (including icons and `_meta`), prompts and resource templates, and (with `--resources`/`IncludeResources`) listed resources. They do not include the Tasks `execution` field, so a change there is not reported by `diff`.
 - The test suite in this repo uses xUnit v3. CI also packs the library and runs the quickstart as a smoke test against that package with NUnit 4, MSTest 4 and TUnit, to catch breaks for users of those frameworks.
 
 ## Contributing

@@ -58,13 +58,18 @@ internal static class CliApp
             Description = "Where to write the snapshot.",
             DefaultValueFactory = _ => ToolSnapshot.DefaultFileName,
         };
+        var resources = new Option<bool>("--resources")
+        {
+            Description = "Also capture the resources from resources/list. Resource templates are always captured.",
+        };
 
         var command = new Command("snapshot", "Connect to a server and write its tool surface to a snapshot file.");
         server.AddTo(command);
         command.Options.Add(output);
+        command.Options.Add(resources);
         command.SetAction((parse, ct) => RunGuardedAsync(stderr, async () =>
         {
-            var surface = await server.CaptureAsync(parse, stderr, ct).ConfigureAwait(false);
+            var surface = await server.CaptureAsync(parse, stderr, ct, parse.GetValue(resources)).ConfigureAwait(false);
             var path = Path.GetFullPath(parse.GetValue(output)!);
             var directory = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directory))
@@ -73,10 +78,33 @@ internal static class CliApp
             }
 
             await File.WriteAllTextAsync(path, surface.ToJson(), ct).ConfigureAwait(false);
-            await stdout.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Wrote {surface.Tools.Count} tool(s) to {path}")).ConfigureAwait(false);
+            await stdout.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Wrote {SummarizeCounts(surface)} to {path}")).ConfigureAwait(false);
             return ExitCodes.Success;
         }));
         return command;
+    }
+
+    private static string SummarizeCounts(ToolSurface surface)
+    {
+        var parts = new List<string> { Count(surface.Tools.Count, "tool") };
+        if (surface.Prompts is { } prompts)
+        {
+            parts.Add(Count(prompts.Count, "prompt"));
+        }
+
+        if (surface.ResourceTemplates is { } templates)
+        {
+            parts.Add(Count(templates.Count, "resource template"));
+        }
+
+        if (surface.Resources is { } resources)
+        {
+            parts.Add(Count(resources.Count, "resource"));
+        }
+
+        return string.Join(", ", parts);
+
+        static string Count(int count, string noun) => string.Create(CultureInfo.InvariantCulture, $"{count} {noun}(s)");
     }
 
     private static Option<string?> BuildReportOption() => new("--report")
@@ -149,6 +177,10 @@ internal static class CliApp
             Description = "Limit to tools whose name matches this pattern (glob: * and ?, case-sensitive). Repeatable. Filters tools only; prompts and resources are still checked.",
             AllowMultipleArgumentsPerToken = false,
         };
+        var resources = new Option<bool>("--resources")
+        {
+            Description = "Also capture and compare the resources from resources/list. Resource templates are always compared.",
+        };
 
         var report = BuildReportOption();
         var format = BuildFormatOption();
@@ -159,6 +191,7 @@ internal static class CliApp
         command.Options.Add(baseline);
         command.Options.Add(failOnNonBreaking);
         command.Options.Add(tool);
+        command.Options.Add(resources);
         command.Options.Add(report);
         command.Options.Add(format);
         command.Options.Add(sarif);
@@ -176,7 +209,7 @@ internal static class CliApp
 
             var baselineText = await File.ReadAllTextAsync(baselinePath, ct).ConfigureAwait(false);
             var expected = ParseFile(baselinePath, () => ToolSurface.Parse(baselineText));
-            var current = await server.CaptureAsync(parse, stderr, ct).ConfigureAwait(false);
+            var current = await server.CaptureAsync(parse, stderr, ct, parse.GetValue(resources)).ConfigureAwait(false);
             var patterns = parse.GetValue(tool) ?? [];
             if (patterns.Length > 0 &&
                 !expected.Tools.Any(t => patterns.Any(p => LintSuppression.GlobMatches(p, t.Name))) &&

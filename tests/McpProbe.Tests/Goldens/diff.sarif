@@ -281,6 +281,246 @@
                   "tools"
                 ]
               }
+            },
+            {
+              "id": "prompt-added",
+              "name": "prompt-added",
+              "shortDescription": {
+                "text": "Prompt was added"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-removed",
+              "name": "prompt-removed",
+              "shortDescription": {
+                "text": "Prompt was removed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-title-changed",
+              "name": "prompt-title-changed",
+              "shortDescription": {
+                "text": "Prompt title changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-description-changed",
+              "name": "prompt-description-changed",
+              "shortDescription": {
+                "text": "Prompt description changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-argument-added",
+              "name": "prompt-argument-added",
+              "shortDescription": {
+                "text": "Prompt argument was added"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-argument-removed",
+              "name": "prompt-argument-removed",
+              "shortDescription": {
+                "text": "Prompt argument was removed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-argument-became-required",
+              "name": "prompt-argument-became-required",
+              "shortDescription": {
+                "text": "Prompt argument became required"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-argument-became-optional",
+              "name": "prompt-argument-became-optional",
+              "shortDescription": {
+                "text": "Prompt argument became optional"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "prompt-argument-description-changed",
+              "name": "prompt-argument-description-changed",
+              "shortDescription": {
+                "text": "Prompt argument description changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "resource-template-added",
+              "name": "resource-template-added",
+              "shortDescription": {
+                "text": "Resource template was added"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "resource-template-removed",
+              "name": "resource-template-removed",
+              "shortDescription": {
+                "text": "Resource template was removed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "resource-template-changed",
+              "name": "resource-template-changed",
+              "shortDescription": {
+                "text": "Resource template name, title, description or MIME type changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "resource-added",
+              "name": "resource-added",
+              "shortDescription": {
+                "text": "Resource was added"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "resource-removed",
+              "name": "resource-removed",
+              "shortDescription": {
+                "text": "Resource was removed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
+            },
+            {
+              "id": "resource-changed",
+              "name": "resource-changed",
+              "shortDescription": {
+                "text": "Resource name, title, description or MIME type changed"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
             }
           ]
         }

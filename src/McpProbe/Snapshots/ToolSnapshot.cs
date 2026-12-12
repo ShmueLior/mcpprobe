@@ -35,7 +35,7 @@ public static class ToolSnapshot
         [CallerFilePath] string callerFilePath = "")
     {
         ArgumentNullException.ThrowIfNull(client);
-        var surface = await ToolSurface.CaptureAsync(client, cancellationToken).ConfigureAwait(false);
+        var surface = await ToolSurface.CaptureAsync(client, options?.IncludeResources ?? false, cancellationToken).ConfigureAwait(false);
         return VerifyResolved(surface, ResolvePath(snapshotPath, options, callerFilePath), options ?? new SnapshotOptions());
     }
 

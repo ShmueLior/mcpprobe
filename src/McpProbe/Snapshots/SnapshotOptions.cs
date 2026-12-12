@@ -34,6 +34,14 @@ public sealed class SnapshotOptions
     /// <summary>Gets or sets a callback that receives the report when the check passes with non-breaking changes.</summary>
     public Action<string>? Log { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether to also capture listed resources (<c>resources/list</c>) in the snapshot.
+    /// Defaults to <see langword="false"/>: a file-style server can list hundreds or thousands of resources,
+    /// so this is opt-in, the same as the CLI lint command's <c>--resources</c> flag. Prompts and resource
+    /// templates are always captured when the server declares them; there is no separate switch for those.
+    /// </summary>
+    public bool IncludeResources { get; set; }
+
     internal bool ResolveUpdate() => Update ?? IsTruthy(Environment.GetEnvironmentVariable(UpdateEnvironmentVariable));
 
     internal bool ResolveCreateMissing() => CreateMissing ?? !IsCi();
