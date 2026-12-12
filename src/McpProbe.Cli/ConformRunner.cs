@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace McpProbe.Cli;
 
@@ -17,6 +18,8 @@ internal static class ConformRunner
     public const string PackageName = "@modelcontextprotocol/conformance";
 
     public const string PinnedPackage = PackageName + "@" + PinnedVersion;
+
+    private static readonly JsonSerializerOptions MergedChecksJsonOptions = new() { WriteIndented = true };
 
     /// <summary>
     /// Runs <c>npx -y &lt;PinnedPackage&gt; server --url &lt;serverUrl&gt;</c> with <paramref name="workingDirectory"/>
@@ -46,6 +49,8 @@ internal static class ConformRunner
         startInfo.ArgumentList.Add("server");
         startInfo.ArgumentList.Add("--url");
         startInfo.ArgumentList.Add(serverUrl.ToString());
+        startInfo.ArgumentList.Add("-o");
+        startInfo.ArgumentList.Add(Path.Combine(workingDirectory, "results"));
 
         using var process = new Process { StartInfo = startInfo };
         try
@@ -62,22 +67,41 @@ internal static class ConformRunner
     }
 
     /// <summary>
-    /// Finds the <c>checks.json</c> the official runner wrote under <c>results/server-*/</c> in
-    /// <paramref name="workingDirectory"/>, or null if this run didn't produce one. The directory is fresh for
-    /// every run, so more than one match is unexpected; the most recently written file wins.
+    /// Finds every <c>checks.json</c> the official runner wrote under <c>results/server-*/</c> in
+    /// <paramref name="workingDirectory"/> (one per scenario it ran with <c>-o</c>), in a stable order. Empty when
+    /// this run didn't produce any, for example a usage error inside the runner itself.
     /// </summary>
-    public static string? FindChecksJson(string workingDirectory)
+    public static IReadOnlyList<string> CollectChecksJsonFiles(string workingDirectory)
     {
         var resultsDir = Path.Combine(workingDirectory, "results");
         if (!Directory.Exists(resultsDir))
         {
-            return null;
+            return [];
         }
 
         return Directory.EnumerateDirectories(resultsDir, "server-*")
+            .OrderBy(dir => dir, StringComparer.Ordinal)
             .SelectMany(dir => Directory.EnumerateFiles(dir, "checks.json"))
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Concatenates every scenario's <c>checks.json</c> array (the official runner writes one per scenario when
+    /// given <c>-o</c>) into a single array, in <paramref name="files"/> order, so McpProbe keeps one
+    /// <c>checks.json</c> artifact covering the whole run instead of just the last scenario.
+    /// </summary>
+    public static async Task<string> MergeChecksJsonAsync(IReadOnlyList<string> files, CancellationToken cancellationToken)
+    {
+        var combined = new List<JsonElement>();
+        foreach (var file in files)
+        {
+            var text = await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false);
+            var checks = JsonSerializer.Deserialize<List<JsonElement>>(text) ??
+                throw new FormatException($"{file}: expected a JSON array of checks.");
+            combined.AddRange(checks);
+        }
+
+        return JsonSerializer.Serialize(combined, MergedChecksJsonOptions);
     }
 
     private static readonly string[] WindowsExecutableExtensions = [".cmd", ".exe", ".bat"];

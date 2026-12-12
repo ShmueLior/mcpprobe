@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
-- `mcpprobe conform --http <url>`: a thin wrapper around the official MCP protocol conformance suite (`@modelcontextprotocol/conformance@0.1.16`, pinned). Maps the runner's result onto exit 0/1/2 and keeps `checks.json` as an artifact in `--output <dir>`. Missing Node/`npx` is exit 2 and names the pin. `--stdio` is a usage error (the official suite is HTTP-only).
+- `mcpprobe conform --http <url>`: a thin wrapper around the official MCP protocol conformance suite (`@modelcontextprotocol/conformance@0.1.16`, pinned). Maps the runner's result onto exit 0/1/2 and merges every scenario's result into one `checks.json` artifact in `--output <dir>`. Missing Node/`npx` is exit 2 and names the pin. A run that exits 0 but produces no `checks.json` is also exit 2, not a silent pass. `--stdio` is a usage error (the official suite is HTTP-only).
 
 ## [1.0.0] - 2026-12-06
 

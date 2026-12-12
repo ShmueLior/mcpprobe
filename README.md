@@ -530,7 +530,9 @@ mcpprobe conform --http http://localhost:3000/mcp --output ./conform-results
 
 `--http <url>` is required; the suite only tests servers over HTTP, not stdio (`--stdio` is rejected with a usage error). `--output <dir>` (default: the current directory) is where `checks.json` ends up; a `checks.json` already there from a previous run is left unchanged if this run doesn't produce a new one.
 
-Exit codes: `0` the runner passed, `1` the runner found an unexpected failure, `2` a usage error, missing Node/npx, or the runner exited without producing `checks.json` (never treated as a silent pass). The runner's own progress output streams directly to the console, not through McpProbe's own `--format` options.
+The official runner writes one result file per scenario it ran. `mcpprobe conform` merges all of them into a single `checks.json` array in `--output`, covering every scenario from that run, not just one.
+
+Exit codes: `0` the runner passed, `1` the runner found an unexpected failure, `2` a usage error, missing Node/npx, or the runner exited without producing any `checks.json` (never treated as a silent pass). The runner's own progress output streams directly to the console, not through McpProbe's own `--format` options.
 
 The pinned version runs the suite's default `active` scenario suite, which is **not the whole spec** — it excludes the `pending` and `draft`-spec scenarios the upstream suite also ships. Bumping the pin to a newer version, or exposing `--scenario`/`--suite`/`--expected-failures`, is a later, separately reviewed change.
 

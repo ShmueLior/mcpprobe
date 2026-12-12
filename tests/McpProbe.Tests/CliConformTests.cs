@@ -1,5 +1,12 @@
 using McpProbe.Cli;
 using McpProbe.Tests.TestSupport;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using WeatherServer;
 
 namespace McpProbe.Tests;
 
@@ -17,20 +24,23 @@ public sealed class CliConformTests : IDisposable
         return (exit, stdout.ToString(), stderr.ToString());
     }
 
-    /// <summary>Writes checks.json under the official runner's own results/server-&lt;scenario&gt;-&lt;timestamp&gt;/ layout, as a fake launcher would.</summary>
-    private static void WriteChecksJson(string workingDirectory, string content)
+    /// <summary>
+    /// Writes a scenario's checks.json under the official runner's own -o layout
+    /// (results/server-&lt;scenario&gt;-&lt;timestamp&gt;/checks.json, one JSON array per scenario), as a fake launcher would.
+    /// </summary>
+    private static void WriteScenarioChecksJson(string workingDirectory, string scenario, string jsonArray)
     {
-        var resultsDir = Path.Combine(workingDirectory, "results", $"server-fake-{DateTime.UtcNow.Ticks}");
+        var resultsDir = Path.Combine(workingDirectory, "results", $"server-{scenario}-{DateTime.UtcNow.Ticks}");
         Directory.CreateDirectory(resultsDir);
-        File.WriteAllText(Path.Combine(resultsDir, "checks.json"), content);
+        File.WriteAllText(Path.Combine(resultsDir, "checks.json"), jsonArray);
     }
 
     [Fact]
-    public async Task Conform_RunnerExitsZeroWithChecksJson_ExitsZeroAndCopiesChecksJson()
+    public async Task Conform_RunnerExitsZeroWithChecksJson_ExitsZeroAndWritesChecksJson()
     {
         ConformRunnerLauncher launcher = (_, workingDirectory, _) =>
         {
-            WriteChecksJson(workingDirectory, """[{"id":"server-initialize","status":"pass"}]""");
+            WriteScenarioChecksJson(workingDirectory, "initialize", """[{"id":"server-initialize","status":"pass"}]""");
             return Task.FromResult(0);
         };
 
@@ -45,18 +55,37 @@ public sealed class CliConformTests : IDisposable
     }
 
     [Fact]
-    public async Task Conform_RunnerExitsNonZeroWithChecksJson_ExitsOneAndStillCopiesChecksJson()
+    public async Task Conform_RunnerExitsNonZeroWithChecksJson_ExitsOneAndStillWritesChecksJson()
     {
         ConformRunnerLauncher launcher = (_, workingDirectory, _) =>
         {
-            WriteChecksJson(workingDirectory, """[{"id":"server-initialize","status":"fail"}]""");
+            WriteScenarioChecksJson(workingDirectory, "initialize", """[{"id":"server-initialize","status":"fail"}]""");
             return Task.FromResult(1);
         };
 
         var (exit, _, _) = await RunAsync(launcher, "conform", "--http", "http://localhost:3000/mcp", "--output", _dir.Path);
 
         Assert.Equal(ExitCodes.CheckFailed, exit);
-        Assert.Contains("\"status\":\"fail\"", File.ReadAllText(_dir.File("checks.json")), StringComparison.Ordinal);
+        Assert.Contains("\"status\": \"fail\"", File.ReadAllText(_dir.File("checks.json")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Conform_MultipleScenarios_MergesEveryChecksJsonIntoOneArray()
+    {
+        ConformRunnerLauncher launcher = (_, workingDirectory, _) =>
+        {
+            WriteScenarioChecksJson(workingDirectory, "initialize", """[{"id":"server-initialize","status":"pass"}]""");
+            WriteScenarioChecksJson(workingDirectory, "tools-list", """[{"id":"tools-list","status":"pass"},{"id":"tools-list-schema","status":"fail"}]""");
+            return Task.FromResult(1);
+        };
+
+        var (exit, output, _) = await RunAsync(launcher, "conform", "--http", "http://localhost:3000/mcp", "--output", _dir.Path);
+
+        Assert.Equal(ExitCodes.CheckFailed, exit);
+        Assert.Contains("Wrote 2 scenario check(s)", output, StringComparison.Ordinal);
+        var merged = File.ReadAllText(_dir.File("checks.json"));
+        Assert.Contains("server-initialize", merged, StringComparison.Ordinal);
+        Assert.Contains("tools-list-schema", merged, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -146,22 +175,74 @@ public sealed class CliConformTests : IDisposable
     }
 
     [Fact]
-    public void FindChecksJson_NoResultsDirectory_ReturnsNull()
+    public void CollectChecksJsonFiles_NoResultsDirectory_ReturnsEmpty()
     {
         using var dir = new TempDirectory();
 
-        Assert.Null(ConformRunner.FindChecksJson(dir.Path));
+        Assert.Empty(ConformRunner.CollectChecksJsonFiles(dir.Path));
     }
 
     [Fact]
-    public void FindChecksJson_FindsItUnderResultsServerDirectory()
+    public void CollectChecksJsonFiles_FindsEveryScenarioUnderResults()
     {
         using var dir = new TempDirectory();
-        WriteChecksJson(dir.Path, "{}");
+        WriteScenarioChecksJson(dir.Path, "initialize", "[]");
+        WriteScenarioChecksJson(dir.Path, "tools-list", "[]");
 
-        var found = ConformRunner.FindChecksJson(dir.Path);
+        var found = ConformRunner.CollectChecksJsonFiles(dir.Path);
 
-        Assert.NotNull(found);
-        Assert.Equal("checks.json", Path.GetFileName(found));
+        Assert.Equal(2, found.Count);
+        Assert.All(found, f => Assert.Equal("checks.json", Path.GetFileName(f)));
+    }
+
+    [Fact]
+    public async Task MergeChecksJsonAsync_ConcatenatesEachFilesArrayInOrder()
+    {
+        using var dir = new TempDirectory();
+        var first = dir.File("a.json");
+        var second = dir.File("b.json");
+        File.WriteAllText(first, """[{"id":"a"}]""");
+        File.WriteAllText(second, """[{"id":"b1"},{"id":"b2"}]""");
+
+        var merged = await ConformRunner.MergeChecksJsonAsync([first, second], TestContext.Current.CancellationToken);
+
+        Assert.Contains("\"id\": \"a\"", merged, StringComparison.Ordinal);
+        Assert.Contains("\"id\": \"b1\"", merged, StringComparison.Ordinal);
+        Assert.Contains("\"id\": \"b2\"", merged, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Runs the real pinned npx runner (no fake launcher) against a real local HTTP MCP server, end to end,
+    /// through the exact argument list and -o output layout <see cref="ConformRunner.RunOfficialAsync"/> uses.
+    /// Opt-in: needs a live npm install, so it's skipped unless MCPPROBE_CONFORM_LIVE=1 is set.
+    /// </summary>
+    [Fact]
+    public async Task Conform_LiveRun_AgainstARealHttpServer_WritesAMergedChecksJson()
+    {
+        Assert.SkipUnless(Environment.GetEnvironmentVariable("MCPPROBE_CONFORM_LIVE") == "1", "Opt-in live test; set MCPPROBE_CONFORM_LIVE=1 to run it.");
+
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddMcpServer().WithHttpTransport().WithWeatherFeatures();
+        var app = builder.Build();
+        app.MapMcp("/mcp");
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        await using (app)
+        {
+            var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+
+            var (exit, output, error) = await RunAsync(launcher: null, "conform", "--http", address + "/mcp", "--output", _dir.Path);
+
+            // The sample weather server is tools/prompts/resources only, so most of the active suite's ~30
+            // scenarios fail (no logging, elicitation, sampling, etc.) - a real exit 1, not 0 or a crash.
+            Assert.Equal(ExitCodes.CheckFailed, exit);
+            Assert.Contains("Wrote", output, StringComparison.Ordinal);
+            var checksPath = _dir.File("checks.json");
+            Assert.True(File.Exists(checksPath), error);
+            var merged = File.ReadAllText(checksPath);
+            Assert.Contains("\"id\": \"tools-list\"", merged, StringComparison.Ordinal);
+            Assert.Contains("\"id\": \"server-initialize\"", merged, StringComparison.Ordinal);
+        }
     }
 }

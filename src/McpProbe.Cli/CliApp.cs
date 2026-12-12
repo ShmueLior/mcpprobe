@@ -475,16 +475,17 @@ internal static class CliApp
             using var work = new ConformWorkingDirectory();
             var exitCode = await run(url, work.Path, ct).ConfigureAwait(false);
 
-            var checksSource = ConformRunner.FindChecksJson(work.Path);
-            if (checksSource is null)
+            var checksFiles = ConformRunner.CollectChecksJsonFiles(work.Path);
+            if (checksFiles.Count == 0)
             {
                 await stderr.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"error: {ConformRunner.PinnedPackage} exited {exitCode} but did not produce checks.json. Any checks.json already in {PrintableLines(outputDir)} was left unchanged.")).ConfigureAwait(false);
                 return ExitCodes.Error;
             }
 
+            var merged = await ConformRunner.MergeChecksJsonAsync(checksFiles, ct).ConfigureAwait(false);
             var destination = Path.Combine(outputDir, "checks.json");
-            File.Copy(checksSource, destination, overwrite: true);
-            await stdout.WriteLineAsync($"Wrote {PrintableLines(destination)}").ConfigureAwait(false);
+            await File.WriteAllTextAsync(destination, merged, ct).ConfigureAwait(false);
+            await stdout.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Wrote {checksFiles.Count} scenario check(s) to {PrintableLines(destination)}")).ConfigureAwait(false);
             return exitCode == 0 ? ExitCodes.Success : ExitCodes.CheckFailed;
         }));
         return command;
