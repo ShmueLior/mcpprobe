@@ -5,7 +5,7 @@ breaking changes only in a major version. This page covers the public library AP
 the file formats, and the GitHub Action and Azure Pipelines inputs, split into what is stable, what is not
 covered by semver at all, and what each surface's own stability rules mean.
 
-`PublicAPI.Shipped.txt` holds the full public surface as of 1.0.0. A later addition goes into
+`PublicAPI.Shipped.txt` holds the full public surface as of the latest release. A later addition goes into
 `PublicAPI.Unshipped.txt` until its own release ships it.
 
 ## What "stable" means here
