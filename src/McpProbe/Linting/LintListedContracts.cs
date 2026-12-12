@@ -26,4 +26,10 @@ public sealed class LintListedContracts
     /// A snapshot file does not carry icons, so tool icons are checked only when the tools were listed from a live server.
     /// </summary>
     public IReadOnlyList<Tool>? Tools { get; init; }
+
+    /// <summary>
+    /// Gets or sets the server's initialize <c>instructions</c>, used by MCPP030. Null when the server sent none
+    /// (the field is optional in the spec), which is not itself a finding.
+    /// </summary>
+    public string? Instructions { get; init; }
 }

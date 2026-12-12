@@ -34,6 +34,6 @@ internal static class ListedContracts
             }
         }
 
-        return new LintListedContracts { Prompts = prompts, ResourceTemplates = templates, Resources = resources, Tools = tools ?? [] };
+        return new LintListedContracts { Prompts = prompts, ResourceTemplates = templates, Resources = resources, Tools = tools ?? [], Instructions = client.ServerInstructions };
     }
 }

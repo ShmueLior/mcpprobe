@@ -14,4 +14,7 @@ public enum LintTargetKind
 
     /// <summary>A resource template from <c>resources/templates/list</c>.</summary>
     ResourceTemplate = 3,
+
+    /// <summary>The server itself, for example its initialize <c>instructions</c>.</summary>
+    Server = 4,
 }

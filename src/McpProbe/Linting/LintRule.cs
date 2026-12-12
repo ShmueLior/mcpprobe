@@ -96,6 +96,12 @@ public static class LintRules
     /// <summary>MCPP029: a tool, parameter or prompt description may contain hidden instructions aimed at the model.</summary>
     public static readonly LintRule DescriptionInjection = new("MCPP029", "Description may contain hidden instructions", LintSeverity.Warning);
 
+    /// <summary>
+    /// MCPP030: the server's initialize <c>instructions</c> are very long (see <see cref="LintOptions.MaxServerInstructionsLength"/>)
+    /// or may contain hidden instructions aimed at the model. Missing instructions is not a finding: the field is optional in the spec.
+    /// </summary>
+    public static readonly LintRule ServerInstructionsIssue = new("MCPP030", "Server instructions may be too long or contain hidden instructions", LintSeverity.Warning);
+
     /// <summary>Gets all built-in rules, ordered by id.</summary>
     public static IReadOnlyList<LintRule> All { get; } =
     [
@@ -128,6 +134,7 @@ public static class LintRules
         ResourceMissingName,
         InvalidIcon,
         DescriptionInjection,
+        ServerInstructionsIssue,
     ];
 
     internal static bool IsPortabilityRule(string ruleId) =>

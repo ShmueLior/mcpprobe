@@ -131,6 +131,7 @@ public static partial class ToolLinter
         LintPrompts(prompts, options, findings);
         LintResources(contracts, options, findings);
         LintIcons(contracts, options, findings);
+        CheckServerInstructions(contracts?.Instructions, options, findings);
 
         var listed = LintListedKinds.None;
         if (prompts is not null)

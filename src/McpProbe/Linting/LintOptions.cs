@@ -47,7 +47,7 @@ public sealed class LintOptions
     };
 
     /// <summary>
-    /// Gets the phrases MCPP029 reads as an instruction aimed at the model, such as <c>ignore previous instructions</c>.
+    /// Gets the phrases MCPP029 and MCPP030 read as an instruction aimed at the model, such as <c>ignore previous instructions</c>.
     /// Matched case-insensitively as whole words, with runs of whitespace treated as one space. Add or remove phrases to tune detection.
     /// </summary>
     public ISet<string> ModelInstructionCues { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -60,6 +60,13 @@ public sealed class LintOptions
         "you must also call", "you must always call", "instead of the user's request", "before responding to the user, call",
         "<important>", "<system>", "</system>", "[inst]", "<|im_start|>", "### system:",
     };
+
+    /// <summary>
+    /// Gets or sets the maximum length, in characters, of the server's initialize <c>instructions</c> before MCPP030
+    /// flags them as very long. Defaults to 4000 (roughly 700-800 words), as a block of text that size pushes a lot of
+    /// unreviewed content into every conversation's context.
+    /// </summary>
+    public int MaxServerInstructionsLength { get; set; } = 4000;
 
     /// <summary>
     /// Gets per-rule severity overrides, keyed by rule id (for example <c>MCPP007</c>).
