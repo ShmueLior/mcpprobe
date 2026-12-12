@@ -48,6 +48,12 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: bash action/check-version.sh
 
+      - name: Validate GitLab CI template YAML
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -c "import yaml; yaml.safe_load(open('templates/gitlab-ci/mcpprobe.gitlab-ci.yml'))"
+
       - name: Extract the README Quickstart snippet into the framework smoke tests
         if: matrix.os == 'ubuntu-latest'
         run: |

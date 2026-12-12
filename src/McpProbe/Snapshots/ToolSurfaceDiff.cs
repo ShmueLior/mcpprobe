@@ -27,8 +27,9 @@ public sealed class ToolSurfaceDiff
     /// <summary>
     /// Gets the suggested semver bump for the server: major when there is any breaking change or an unclassified schema
     /// keyword changed (<see cref="ToolSurfaceChangeKind.KeywordChanged"/>, since McpProbe can't tell whether it's breaking,
-    /// for example a changed <c>anyOf</c>, <c>allOf</c> or <c>oneOf</c>), minor when a tool or an optional property was added
-    /// (and nothing breaking or unclassified changed), patch for other non-breaking changes, none when unchanged.
+    /// for example a changed <c>anyOf</c>, <c>allOf</c> or <c>oneOf</c>), minor when a tool, prompt, resource template,
+    /// resource, optional property or optional prompt argument was added (and nothing breaking or unclassified changed),
+    /// patch for other non-breaking changes, none when unchanged.
     /// </summary>
     public SuggestedVersionBump SuggestedVersionBump
     {
@@ -44,7 +45,9 @@ public sealed class ToolSurfaceDiff
                 return SuggestedVersionBump.Major;
             }
 
-            return Changes.Any(c => c.Kind is ToolSurfaceChangeKind.ToolAdded or ToolSurfaceChangeKind.PropertyAdded)
+            return Changes.Any(c => c.Kind is ToolSurfaceChangeKind.ToolAdded or ToolSurfaceChangeKind.PropertyAdded or
+                ToolSurfaceChangeKind.PromptAdded or ToolSurfaceChangeKind.PromptArgumentAdded or
+                ToolSurfaceChangeKind.ResourceTemplateAdded or ToolSurfaceChangeKind.ResourceAdded)
                 ? SuggestedVersionBump.Minor
                 : SuggestedVersionBump.Patch;
         }

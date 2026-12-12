@@ -518,6 +518,35 @@ If you cannot reference the GitHub repo, install the tool and run the same comma
   displayName: Check MCP tool surface
 ```
 
+### GitLab CI
+
+McpProbe is hosted on GitHub, not GitLab, so pull the job template with `include: remote` and extend it from your own job:
+
+```yaml
+include:
+  - remote: 'https://raw.githubusercontent.com/ShmueLior/mcpprobe/main/templates/gitlab-ci/mcpprobe.gitlab-ci.yml'
+
+mcp-tool-surface:
+  extends: .mcpprobe-check
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  needs: ["build"]
+  variables:
+    MCPPROBE_REF: main
+    MCPPROBE_STDIO: 'dotnet run --no-build --project src/MyServer -c Release'
+    MCPPROBE_BASELINE: mcp-tools.json
+```
+
+`include: remote` pins whatever ref is in the URL (`main` above); once a release tag contains this file, point both the URL and `MCPPROBE_REF` at that tag instead of `main`. The job clones McpProbe at `MCPPROBE_REF` and runs the same `action/run.sh` script as the Action and the Azure Pipelines template, so it takes the same `MCPPROBE_*` variables, including `MCPPROBE_STRICT`, `MCPPROBE_TRANSPORT`, `MCPPROBE_REPORT`, `MCPPROBE_CONFIG`, `MCPPROBE_LINT_BASELINE`, `MCPPROBE_BEARER_ENV`, `MCPPROBE_HEADER_ENV` and `MCPPROBE_TOOL`. It needs bash, git and a .NET 8 or .NET 10 SDK on `PATH` (the `dotnet/sdk` image above, or install one in `before_script`). The job does not publish an artifact by default; add that in your own job if you set `MCPPROBE_REPORT`:
+
+```yaml
+  variables:
+    MCPPROBE_REPORT: mcpprobe-reports
+  artifacts:
+    when: always
+    paths:
+      - mcpprobe-reports/
+```
+
 ## conform: the official conformance suite
 
 `mcpprobe conform` is a thin wrapper around the official MCP protocol conformance suite ([`@modelcontextprotocol/conformance`](https://github.com/modelcontextprotocol/conformance)). It does not reimplement the suite: it starts the pinned official runner, maps its result onto McpProbe's exit codes, and keeps `checks.json` as an artifact.
@@ -543,15 +572,26 @@ The pinned version runs the suite's default `active` scenario suite, which is **
   "formatVersion": 1,
   "tools": [
     { "name": "get_forecast", "description": "...", "inputSchema": { }, "outputSchema": { }, "annotations": { } }
+  ],
+  "prompts": [
+    { "name": "plan_trip", "description": "...", "arguments": [ { "name": "city", "description": "...", "required": true } ] }
+  ],
+  "resourceTemplates": [
+    { "uriTemplate": "weather://{city}", "name": "...", "description": "...", "mimeType": "text/plain" }
+  ],
+  "resources": [
+    { "uri": "weather://cities", "name": "...", "description": "...", "mimeType": "text/plain" }
   ]
 }
 ```
 
-Tools are sorted by name and JSON keys are sorted, so diffs stay small. Comparison is semantic: formatting and line endings don't matter.
+Tools, prompts, resource templates and resources are each sorted by their identity (name, or URI/URI template) and JSON keys are sorted, so diffs stay small. Comparison is semantic: formatting and line endings don't matter.
 
 A tool's `icons` are stored when the server declares them, and omitted when there are none, so an existing snapshot without icons stays the same. Icon changes are non-breaking. A `data:` icon is stored as declared, so a large embedded icon makes the snapshot large.
 
 A tool's `_meta` field is stored when the server declares it, and omitted when there is none. `_meta` changes are non-breaking: it's opaque, server-defined extension data with no fixed meaning McpProbe can check.
+
+`prompts` and `resourceTemplates` are captured whenever the server declares the matching capability; `resources` (the `resources/list` result) is captured only with `--resources` on `mcpprobe snapshot`/`mcpprobe diff`, or `SnapshotOptions.IncludeResources` in the library, because a file-style server can list hundreds or thousands of them. A snapshot written before this was tracked has no `prompts`/`resourceTemplates`/`resources` keys at all; `diff` treats a missing key as "not captured," not as "declares none," so an old tool-only snapshot keeps comparing tools without a false "everything removed" diff. Run `mcpprobe snapshot` again to add the new sections. Once a baseline has captured `prompts` or `resourceTemplates`, a current snapshot that dropped the capability is reported as removing all of them, not skipped; `resources` stays skipped (not "all removed") when either side opted out, since that section is itself opt-in. A removed prompt, resource template or resource, a removed or newly-required prompt argument, or a removed or changed resource template/resource `mimeType`, is breaking; an added prompt, resource template or resource, an added optional argument, an added `mimeType`, and title/description changes, are non-breaking.
 
 ## Limitations
 
@@ -559,7 +599,7 @@ A tool's `_meta` field is stored when the server declares it, and omitted when t
 - Only local `$ref`s are followed. Remote refs, `$anchor`/`$id` refs and `$dynamicRef` are compared as plain keywords, and so is `$defs` when such a ref is present.
 - `allOf`, `anyOf` and `oneOf` are walked and classified, but some shapes still fall back to an unclassified, non-breaking `KeywordChanged` ("review by hand"): an `allOf` merge conflict with a differing branch count, an `anyOf`/`oneOf` match with unmatched branches left ambiguous on both sides, a `oneOf` branch added that isn't provably disjoint from the existing ones, `anyOf` and `oneOf` on the same schema, `not`/`if`/`then`/`else`/`dependentSchemas`/`unevaluated*` keywords inside a branch, the OpenAPI `discriminator` keyword itself, and nesting, branch counts or `$ref` expansions past the caps used elsewhere in the comparer.
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
-- Snapshots cover the tool surface, including icons and `_meta`. They do not include prompts, resources, resource templates, or the Tasks `execution` field, so a change there is not reported by `diff`.
+- Snapshots cover the tool surface (including icons and `_meta`), prompts and resource templates, and (with `--resources`/`IncludeResources`) listed resources. They do not include the Tasks `execution` field, so a change there is not reported by `diff`.
 - The test suite in this repo uses xUnit v3. CI also packs the library and runs the quickstart as a smoke test against that package with NUnit 4, MSTest 4 and TUnit, to catch breaks for users of those frameworks.
 
 ## Contributing
