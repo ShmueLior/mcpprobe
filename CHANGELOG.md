@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- `mcpprobe conform --http <url>`: a thin wrapper around the official MCP protocol conformance suite (`@modelcontextprotocol/conformance@0.1.16`, pinned). Maps the runner's result onto exit 0/1/2 and keeps `checks.json` as an artifact in `--output <dir>`. Missing Node/`npx` is exit 2 and names the pin. `--stdio` is a usage error (the official suite is HTTP-only).
+
 ## [1.0.0] - 2026-12-06
 
 1.0.0 is the first stable release. The public API and rule IDs listed in `docs/compatibility.md` are now covered by semver: breaking changes only in a major version.

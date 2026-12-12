@@ -12,6 +12,7 @@ A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SD
 - **Tool surface snapshots.** Commit `mcp-tools.json`, and the test fails when a change would break existing clients.
 - **Lint rules** for tool names, descriptions and parameters.
 - **`mcpprobe` CLI** that runs the snapshot and lint checks against any MCP server over stdio or HTTP, for CI.
+- **`mcpprobe conform`** wraps the official MCP protocol conformance suite (Node required) against a server over HTTP. See [conform: the official conformance suite](#conform-the-official-conformance-suite).
 - **GitHub Action.** The `McpProbe tool surface check` Action installs `McpProbe.Cli` and runs `diff` and `lint` in CI. See [GitHub Actions](#github-actions).
 
 Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8 and .NET 10, on ModelContextProtocol 2.4.0.
@@ -516,6 +517,22 @@ If you cannot reference the GitHub repo, install the tool and run the same comma
     mcpprobe lint --stdio "dotnet run --no-build --project src/MyServer -c Release"
   displayName: Check MCP tool surface
 ```
+
+## conform: the official conformance suite
+
+`mcpprobe conform` is a thin wrapper around the official MCP protocol conformance suite ([`@modelcontextprotocol/conformance`](https://github.com/modelcontextprotocol/conformance)). It does not reimplement the suite: it starts the pinned official runner, maps its result onto McpProbe's exit codes, and keeps `checks.json` as an artifact.
+
+```bash
+mcpprobe conform --http http://localhost:3000/mcp --output ./conform-results
+```
+
+**Node.js is a prerequisite.** `conform` needs Node.js with `npx` on PATH to run the pinned `@modelcontextprotocol/conformance@0.1.16`. Missing Node or `npx` is exit `2` and names the pinned version.
+
+`--http <url>` is required; the suite only tests servers over HTTP, not stdio (`--stdio` is rejected with a usage error). `--output <dir>` (default: the current directory) is where `checks.json` ends up; a `checks.json` already there from a previous run is left unchanged if this run doesn't produce a new one.
+
+Exit codes: `0` the runner passed, `1` the runner found an unexpected failure, `2` a usage error, missing Node/npx, or the runner exited without producing `checks.json` (never treated as a silent pass). The runner's own progress output streams directly to the console, not through McpProbe's own `--format` options.
+
+The pinned version runs the suite's default `active` scenario suite, which is **not the whole spec** — it excludes the `pending` and `draft`-spec scenarios the upstream suite also ships. Bumping the pin to a newer version, or exposing `--scenario`/`--suite`/`--expected-failures`, is a later, separately reviewed change.
 
 ## Snapshot file format
 
