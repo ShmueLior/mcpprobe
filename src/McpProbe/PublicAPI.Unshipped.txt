@@ -1,1 +1,7 @@
 #nullable enable
+McpProbe.Linting.LintTargetKind.Server = 4 -> McpProbe.Linting.LintTargetKind
+static readonly McpProbe.Linting.LintRules.ServerInstructionsIssue -> McpProbe.Linting.LintRule!
+McpProbe.Linting.LintListedContracts.Instructions.get -> string?
+McpProbe.Linting.LintListedContracts.Instructions.init -> void
+McpProbe.Linting.LintOptions.MaxServerInstructionsLength.get -> int
+McpProbe.Linting.LintOptions.MaxServerInstructionsLength.set -> void

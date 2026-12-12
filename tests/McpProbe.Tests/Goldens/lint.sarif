@@ -473,6 +473,22 @@
                   "tools"
                 ]
               }
+            },
+            {
+              "id": "MCPP030",
+              "name": "MCPP030",
+              "shortDescription": {
+                "text": "Server instructions may be too long or contain hidden instructions"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "mcp",
+                  "tools"
+                ]
+              }
             }
           ]
         }

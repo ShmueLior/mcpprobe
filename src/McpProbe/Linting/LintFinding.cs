@@ -29,6 +29,7 @@ public sealed record LintFinding(string RuleId, LintSeverity Severity, string To
         LintTargetKind.Prompt => "prompt",
         LintTargetKind.Resource => "resource",
         LintTargetKind.ResourceTemplate => "resource template",
+        LintTargetKind.Server => "server",
         _ => "tool",
     };
 

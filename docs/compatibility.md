@@ -115,7 +115,7 @@ New optional fields may be added to any of these without a version bump, unless 
 
 ## Lint rules (`MCPP0xx`)
 
-- Rule ids MCPP001 through MCPP029 keep their meaning and are never reused for a different check. Severity
+- Rule ids MCPP001 through MCPP030 keep their meaning and are never reused for a different check. Severity
   names (`none`, `info`, `warning`, `error`) are stable.
 - A rule's default severity, and which rules run by default, can change in a minor release, and would be called
   out under "Changed" in the CHANGELOG. The heuristics behind MCPP007, MCPP013, MCPP014, and MCPP023 (the token
@@ -176,7 +176,7 @@ The README's [Limitations](https://github.com/ShmueLior/mcpprobe/blob/main/READM
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
 - Snapshots cover the tool surface only, including icons and `_meta`, not prompts, resources, resource templates,
   or the Tasks `execution` field.
-- `--from-file` lints the tools in that snapshot only: no prompts, no resources, no MCPP028 icon checks.
+- `--from-file` lints the tools in that snapshot only: no prompts, no resources, no MCPP028 icon checks, no MCPP030 instructions check.
 - There is no WebSocket transport.
 - CI runs the test suite with xUnit v3; the packed library is smoke-tested against NUnit, MSTest, and TUnit
   separately.

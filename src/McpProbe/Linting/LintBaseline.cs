@@ -201,7 +201,8 @@ public sealed class LintBaseline
             "resource" => LintTargetKind.Resource,
             "resource template" => LintTargetKind.ResourceTemplate,
             "resourceTemplate" => LintTargetKind.ResourceTemplate,
-            _ => throw new FormatException($"Unknown lint baseline kind '{Printable.Text(text ?? string.Empty, 50)}'. Use tool, prompt, resource or resourceTemplate."),
+            "server" => LintTargetKind.Server,
+            _ => throw new FormatException($"Unknown lint baseline kind '{Printable.Text(text ?? string.Empty, 50)}'. Use tool, prompt, resource, resourceTemplate or server."),
         };
     }
 
