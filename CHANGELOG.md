@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A GitLab CI template (`templates/gitlab-ci/mcpprobe.gitlab-ci.yml`) that installs `McpProbe.Cli` and runs `diff` and `lint`, matching the GitHub Action and the Azure Pipelines template. Include it and extend `.mcpprobe-check` from your own job.
+
 ## [1.0.0] - 2026-12-06
 
 1.0.0 is the first stable release. The public API and rule IDs listed in `docs/compatibility.md` are now covered by semver: breaking changes only in a major version.

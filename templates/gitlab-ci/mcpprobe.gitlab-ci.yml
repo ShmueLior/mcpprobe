@@ -1,0 +1,35 @@
+# Hidden job that installs a pinned McpProbe.Cli and runs diff and/or lint,
+# matching templates/azure-pipelines/mcpprobe.yml. Include this file and
+# extend .mcpprobe-check from your own job:
+#
+#   include:
+#     - project: 'ShmueLior/mcpprobe'
+#       ref: v1.0.0
+#       file: 'templates/gitlab-ci/mcpprobe.gitlab-ci.yml'
+#
+#   mcp-tool-surface:
+#     extends: .mcpprobe-check
+#     image: mcr.microsoft.com/dotnet/sdk:10.0
+#     needs: ["build"]
+#     variables:
+#       MCPPROBE_STDIO: 'dotnet run --no-build --project src/MyServer -c Release'
+#       MCPPROBE_BASELINE: mcp-tools.json
+#
+# Requires bash, git and a .NET 8 or .NET 10 SDK already on PATH (for example
+# the dotnet/sdk image above, or a before_script that installs one). Set
+# MCPPROBE_REF to the McpProbe tag to clone; it does not have to match the
+# `ref:` used by `include:` above. The job does not publish mcpprobe-reports
+# as an artifact by default; add an `artifacts:` block in your own job if you
+# set MCPPROBE_REPORT (see the README).
+.mcpprobe-check:
+  variables:
+    MCPPROBE_REF: v1.0.0
+    MCPPROBE_DIFF: 'true'
+    MCPPROBE_LINT: 'true'
+    MCPPROBE_VERSION: '1.0.0'
+    MCPPROBE_TIMEOUT: '60'
+  script:
+    - set -euo pipefail
+    - src_dir="$(mktemp -d)"
+    - git clone --depth 1 --branch "$MCPPROBE_REF" https://github.com/ShmueLior/mcpprobe.git "$src_dir"
+    - bash "$src_dir/action/run.sh"
