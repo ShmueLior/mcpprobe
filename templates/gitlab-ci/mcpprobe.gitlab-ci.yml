@@ -4,30 +4,30 @@
 # raw.githubusercontent.com, then extend .mcpprobe-check from your own job:
 #
 #   include:
-#     - remote: 'https://raw.githubusercontent.com/ShmueLior/mcpprobe/main/templates/gitlab-ci/mcpprobe.gitlab-ci.yml'
+#     - remote: 'https://raw.githubusercontent.com/ShmueLior/mcpprobe/v1.1.0/templates/gitlab-ci/mcpprobe.gitlab-ci.yml'
 #
 #   mcp-tool-surface:
 #     extends: .mcpprobe-check
 #     image: mcr.microsoft.com/dotnet/sdk:10.0
 #     needs: ["build"]
 #     variables:
-#       MCPPROBE_REF: main
+#       MCPPROBE_REF: v1.1.0
 #       MCPPROBE_STDIO: 'dotnet run --no-build --project src/MyServer -c Release'
 #       MCPPROBE_BASELINE: mcp-tools.json
 #
-# `include: remote` pins whatever ref is in the URL (main above); once a
-# release tag contains this file, point both the URL and MCPPROBE_REF at
-# that tag instead of main. Requires bash, git and a .NET 8 or .NET 10 SDK
+# `include: remote` pins whatever ref is in the URL (v1.1.0 above, the first
+# release tag that contains this file). Pin both the URL and MCPPROBE_REF to
+# a release tag, not main. Requires bash, git and a .NET 8 or .NET 10 SDK
 # already on PATH (for example the dotnet/sdk image above, or a
 # before_script that installs one). The job does not publish
 # mcpprobe-reports as an artifact by default; add an `artifacts:` block in
 # your own job if you set MCPPROBE_REPORT (see the README).
 .mcpprobe-check:
   variables:
-    MCPPROBE_REF: main
+    MCPPROBE_REF: v1.1.0
     MCPPROBE_DIFF: 'true'
     MCPPROBE_LINT: 'true'
-    MCPPROBE_VERSION: '1.0.0'
+    MCPPROBE_VERSION: '1.1.0'
     MCPPROBE_TIMEOUT: '60'
   script:
     - set -euo pipefail
