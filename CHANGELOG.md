@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- A GitLab CI template (`templates/gitlab-ci/mcpprobe.gitlab-ci.yml`) that installs `McpProbe.Cli` and runs `diff` and `lint`, matching the GitHub Action and the Azure Pipelines template. Include it and extend `.mcpprobe-check` from your own job.
+
 ### Fixed
 
 - Pinned `System.Text.Json` to 10.0.16, since the version NuGet was otherwise resolving had two known high-severity denial-of-service advisories ([GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), [GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89)), which failed restore (`NU1903`). `Directory.Packages.props` now also enables `CentralPackageTransitivePinningEnabled`, so this pin reaches the transitive reference instead of only direct ones.
