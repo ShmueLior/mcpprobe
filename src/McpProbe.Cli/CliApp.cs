@@ -20,9 +20,13 @@ internal static class CliApp
     /// <param name="stderr">Where errors and notes go.</param>
     /// <param name="workingDirectory">Where <c>lint</c> starts looking for <c>mcpprobe.json</c>. Null means the current directory.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
-    public static async Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, string? workingDirectory, CancellationToken cancellationToken)
+    public static Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, string? workingDirectory, CancellationToken cancellationToken) =>
+        RunAsync(args, stdout, stderr, workingDirectory, conformRunner: null, cancellationToken);
+
+    /// <summary><paramref name="conformRunner"/> replaces the official runner launch for <c>conform</c>; tests only, so they don't need a live npm install.</summary>
+    internal static async Task<int> RunAsync(string[] args, TextWriter stdout, TextWriter stderr, string? workingDirectory, ConformRunnerLauncher? conformRunner, CancellationToken cancellationToken)
     {
-        var root = BuildRootCommand(stdout, stderr, workingDirectory);
+        var root = BuildRootCommand(stdout, stderr, workingDirectory, conformRunner);
         var parse = root.Parse(args);
         if (parse.Errors.Count > 0)
         {
@@ -39,13 +43,14 @@ internal static class CliApp
         return await parse.InvokeAsync(invocation, cancellationToken).ConfigureAwait(false);
     }
 
-    private static RootCommand BuildRootCommand(TextWriter stdout, TextWriter stderr, string? workingDirectory)
+    private static RootCommand BuildRootCommand(TextWriter stdout, TextWriter stderr, string? workingDirectory, ConformRunnerLauncher? conformRunner)
     {
         var root = new RootCommand("Check an MCP server's tool surface: snapshot it, diff it against a committed snapshot, and lint it, including prompts and resource templates when the server has them.")
         {
             BuildSnapshotCommand(stdout, stderr),
             BuildDiffCommand(stdout, stderr, workingDirectory),
             BuildLintCommand(stdout, stderr, workingDirectory),
+            BuildConformCommand(stdout, stderr, conformRunner),
         };
         return root;
     }
@@ -451,6 +456,76 @@ internal static class CliApp
         }));
         return command;
     }
+
+    private static Command BuildConformCommand(TextWriter stdout, TextWriter stderr, ConformRunnerLauncher? launcher)
+    {
+        var http = new Option<string>("--http")
+        {
+            Description = "Server to test, over HTTP, for example http://localhost:3000/mcp. Required.",
+        };
+        var stdio = new Option<string>("--stdio")
+        {
+            Description = "Not supported: the official conformance suite only tests servers over HTTP. Rejected with a usage error.",
+        };
+        var output = new Option<string>("--output", "-o")
+        {
+            Description = "Directory to write checks.json to. Defaults to the current directory. A checks.json already there is left unchanged if this run doesn't produce one.",
+            DefaultValueFactory = _ => ".",
+        };
+
+        var command = new Command(
+            "conform",
+            $"Run the official MCP protocol conformance suite ({ConformRunner.PinnedPackage}) against a server over HTTP, mapping its result onto exit 0/1/2 and keeping checks.json as an artifact. A thin wrapper, not a reimplementation: runs the runner's default 'active' suite, which is not the whole spec.");
+        command.Options.Add(http);
+        command.Options.Add(stdio);
+        command.Options.Add(output);
+        command.Validators.Add(result =>
+        {
+            if (result.GetResult(stdio) is not null)
+            {
+                result.AddError("--stdio is not supported: the official conformance suite only tests servers over HTTP (see https://github.com/modelcontextprotocol/conformance/issues/258 for stdio support status). Pass --http <url> instead.");
+                return;
+            }
+
+            if (result.GetResult(http) is null)
+            {
+                result.AddError("conform needs --http <url>.");
+                return;
+            }
+
+            if (result.GetValue(http) is { } url && ParseHttpUrl(url) is null)
+            {
+                result.AddError("--http must be an absolute http:// or https:// URL.");
+            }
+        });
+        command.SetAction((parse, ct) => RunGuardedAsync(stderr, async () =>
+        {
+            var url = ParseHttpUrl(parse.GetValue(http)!)!;
+            var outputDir = Path.GetFullPath(parse.GetValue(output)!);
+            Directory.CreateDirectory(outputDir);
+
+            var run = launcher ?? ConformRunner.RunOfficialAsync;
+            using var work = new ConformWorkingDirectory();
+            var exitCode = await run(url, work.Path, ct).ConfigureAwait(false);
+
+            var checksFiles = ConformRunner.CollectChecksJsonFiles(work.Path);
+            if (checksFiles.Count == 0)
+            {
+                await stderr.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"error: {ConformRunner.PinnedPackage} exited {exitCode} but did not produce checks.json. Any checks.json already in {PrintableLines(outputDir)} was left unchanged.")).ConfigureAwait(false);
+                return ExitCodes.Error;
+            }
+
+            var merged = await ConformRunner.MergeChecksJsonAsync(checksFiles, ct).ConfigureAwait(false);
+            var destination = Path.Combine(outputDir, "checks.json");
+            await File.WriteAllTextAsync(destination, merged, ct).ConfigureAwait(false);
+            await stdout.WriteLineAsync(string.Create(CultureInfo.InvariantCulture, $"Wrote {checksFiles.Count} scenario check(s) to {PrintableLines(destination)}")).ConfigureAwait(false);
+            return exitCode == 0 ? ExitCodes.Success : ExitCodes.CheckFailed;
+        }));
+        return command;
+    }
+
+    private static Uri? ParseHttpUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? uri : null;
 
     private static bool IsSet<T>(ParseResult parse, Option<T> option) => parse.GetResult(option) is { Implicit: false };
 
