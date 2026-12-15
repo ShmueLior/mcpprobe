@@ -602,7 +602,7 @@ A tool's `_meta` field is stored when the server declares it, and omitted when t
 
 ## Limitations
 
-- For what's expected to stay stable going into 1.0 versus what may still change, see [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md).
+- For what is stable in 1.x and what is not covered by semver, see the [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md) page.
 - Only local `$ref`s are followed. Remote refs, `$anchor`/`$id` refs and `$dynamicRef` are compared as plain keywords, and so is `$defs` when such a ref is present.
 - `allOf`, `anyOf` and `oneOf` are walked and classified, but some shapes still fall back to an unclassified, non-breaking `KeywordChanged` ("review by hand"): an `allOf` merge conflict with a differing branch count, an `anyOf`/`oneOf` match with unmatched branches left ambiguous on both sides, a `oneOf` branch added that isn't provably disjoint from the existing ones, `anyOf` and `oneOf` on the same schema, `not`/`if`/`then`/`else`/`dependentSchemas`/`unevaluated*` keywords inside a branch, the OpenAPI `discriminator` keyword itself, and nesting, branch counts or `$ref` expansions past the caps used elsewhere in the comparer.
 - Two different `pattern`s or `format`s can't be compared, so any change to one counts as breaking.
