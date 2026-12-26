@@ -201,7 +201,7 @@ if [[ -z "$version" || "$version" == "latest" || "$version" == *"*"* ]]; then
 fi
 
 if ! command -v dotnet >/dev/null 2>&1; then
-  die "dotnet was not found on PATH. Run actions/setup-dotnet (or the Azure Pipelines UseDotNet task) first, with a .NET 8 or .NET 10 SDK."
+  die "dotnet was not found on PATH. Run actions/setup-dotnet (or the Azure Pipelines UseDotNet task) first, with a .NET 8, .NET 10 or .NET 11 SDK."
 fi
 
 temp_root=$(to_unix_path "${RUNNER_TEMP:-${AGENT_TEMPDIRECTORY:-${TMPDIR:-/tmp}}}")

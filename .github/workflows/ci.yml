@@ -30,6 +30,7 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+            11.0.x
 
       - name: Restore
         run: dotnet restore
@@ -68,6 +69,13 @@ jobs:
           dotnet test tests/SmokeTests/MSTestSmoke/MSTestSmoke.csproj -c Release
           dotnet test tests/SmokeTests/TUnitSmoke/TUnitSmoke.csproj -c Release
 
+      - name: Smoke test the packed library on .NET 11
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          dotnet test tests/SmokeTests/NUnitSmoke/NUnitSmoke.csproj -c Release -f net11.0
+          dotnet test tests/SmokeTests/MSTestSmoke/MSTestSmoke.csproj -c Release -f net11.0
+          dotnet test tests/SmokeTests/TUnitSmoke/TUnitSmoke.csproj -c Release -f net11.0
+
       - name: Smoke test the CLI against the sample server
         if: matrix.os == 'ubuntu-latest'
         run: |
@@ -76,6 +84,15 @@ jobs:
             --baseline samples/WeatherServer.Tests/mcp-tools.json
           dotnet src/McpProbe.Cli/bin/Release/net10.0/McpProbe.Cli.dll lint \
             --stdio "dotnet samples/WeatherServer/bin/Release/net10.0/WeatherServer.dll"
+
+      - name: Smoke test the CLI on .NET 11 against the sample server
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          dotnet src/McpProbe.Cli/bin/Release/net11.0/McpProbe.Cli.dll diff \
+            --stdio "dotnet samples/WeatherServer/bin/Release/net11.0/WeatherServer.dll" \
+            --baseline samples/WeatherServer.Tests/mcp-tools.json
+          dotnet src/McpProbe.Cli/bin/Release/net11.0/McpProbe.Cli.dll lint \
+            --stdio "dotnet samples/WeatherServer/bin/Release/net11.0/WeatherServer.dll"
 
       - name: Check MCP tool surface (this Action)
         if: matrix.os == 'ubuntu-latest' || matrix.os == 'windows-latest'

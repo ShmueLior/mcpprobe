@@ -6,7 +6,7 @@ McpProbe is a .NET test kit and CLI for MCP servers: an in-memory host, assertio
 
 ## Build and test
 
-You need the .NET 10 SDK (see `global.json`) and the .NET 8 runtime for the net8.0 tests.
+You need the .NET 11 SDK (see `global.json`), plus the .NET 8 and .NET 10 runtimes for the net8.0 and net10.0 tests.
 
 ```bash
 dotnet build -c Release
@@ -14,13 +14,14 @@ dotnet test --solution McpProbe.slnx -c Release
 dotnet pack -c Release -o artifacts
 ```
 
-`dotnet test --solution McpProbe.slnx -c Release` runs `tests/McpProbe.Tests` on net8.0 and net10.0, plus the sample tests. Warnings are errors (`TreatWarningsAsErrors`, `AnalysisLevel` latest-recommended, `EnforceCodeStyleInBuild`). Public members in packable projects need XML docs; tests and samples suppress CS1591.
+`dotnet test --solution McpProbe.slnx -c Release` runs `tests/McpProbe.Tests` on net8.0, net10.0 and net11.0, plus the sample tests. Warnings are errors (`TreatWarningsAsErrors`, `AnalysisLevel` latest-recommended, `EnforceCodeStyleInBuild`). Public members in packable projects need XML docs; tests and samples suppress CS1591.
 
 To run one TFM:
 
 ```bash
 dotnet test tests/McpProbe.Tests/McpProbe.Tests.csproj -c Release -f net8.0
 dotnet test tests/McpProbe.Tests/McpProbe.Tests.csproj -c Release -f net10.0
+dotnet test tests/McpProbe.Tests/McpProbe.Tests.csproj -c Release -f net11.0
 ```
 
 CI also runs `bash action/check-version.sh` and a CLI smoke test against the sample server, on Ubuntu, Windows, and macOS.
@@ -58,7 +59,7 @@ Built-in rules are declared in `LintRules` (`src/McpProbe/Linting/LintRule.cs`),
 
 ## Self-check before Review
 
-- `dotnet test --solution McpProbe.slnx -c Release` is green on net8.0 and net10.0, with 0 analyzer warnings.
+- `dotnet test --solution McpProbe.slnx -c Release` is green on net8.0, net10.0 and net11.0, with 0 analyzer warnings.
 - `PublicAPI.Unshipped.txt` is updated if public API changed.
 - `CHANGELOG.md` has an Unreleased bullet.
 - New tests fail without the fix and cover edge cases.
