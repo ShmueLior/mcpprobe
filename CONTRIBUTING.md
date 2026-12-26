@@ -4,7 +4,7 @@ Thanks for helping. Issues and pull requests are welcome.
 
 ## Build and test
 
-You need the .NET 10 SDK. The .NET 8 runtime is also needed to run the net8.0 tests.
+You need the .NET 11 SDK. The .NET 8 and .NET 10 runtimes are also needed to run the net8.0 and net10.0 tests.
 
 ```bash
 dotnet build -c Release

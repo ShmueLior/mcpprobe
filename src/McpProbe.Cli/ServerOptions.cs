@@ -197,7 +197,7 @@ internal sealed class ServerOptions
 
             if (serverStderr.ToString() is { Length: > 0 } lines)
             {
-                await stderr.WriteLineAsync($"Server stderr (last lines):\n{CliApp.PrintableLines(lines.TrimEnd())}").ConfigureAwait(false);
+                await stderr.WriteLineAsync($"Server stderr (last lines):\n{CliApp.PrintableLines(lines.TrimEnd())}".AsMemory(), CancellationToken.None).ConfigureAwait(false);
             }
 
             if (ex is OperationCanceledException && timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)

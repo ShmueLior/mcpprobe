@@ -56,7 +56,7 @@ bump may force a matching signature change in McpProbe; that would be called out
 | Lint results | `LintReport`, `LintFinding`, `LintSeverity`, `LintTargetKind` |
 | Suppressions and baselines | `LintSuppression`, `LintBaseline`, `LintBaselineEntry` |
 | Rule catalog | `LintRule`, `LintRules.All`, and the 28 static `LintRules.*` fields. Rule ids and field names are stable; a rule's title text may be reworded. |
-| Target frameworks | net8.0 and net10.0 |
+| Target frameworks | net8.0, net10.0 and net11.0 |
 | Linting entry points | `McpProbeHost.LintToolsAsync`, `ToolLinter` and its static `Lint(...)` overloads, `LintListedContracts`. The names are tool-biased (they also run the prompt and resource-template rules), but the names themselves are stable for the 1.x line. |
 | Finding/suppression name fields | `LintFinding.ToolName`, `LintBaselineEntry.ToolName`, `LintSuppression.ToolPattern`. These also hold prompt and resource names, not just tool names, but the field names are stable for the 1.x line. |
 | Description-length options | `LintOptions.MinToolDescriptionLength`, `MinToolDescriptionWords`. Despite the name, these also set the MCPP018 threshold for prompt descriptions; the names are stable for the 1.x line. |
@@ -90,7 +90,7 @@ they cover is inherently open-ended:
 | Exit codes | `0` passed, `1` check failed, `2` usage or connection error. CI scripts can rely on these. |
 | Output stream rule | With `--format json` or `--format sarif`, stdout holds exactly one document; hints and notes go to stderr instead. |
 | Config precedence | Defaults, then `mcpprobe.json`, then flags typed on the command line. For a repeated header, `--header`, then `--header-env`, then `--bearer-env`; the last one wins. |
-| Runtime | Packed for net8.0 and net10.0 with `RollForward=Major`. |
+| Runtime | Packed for net8.0, net10.0 and net11.0 with `RollForward=Major`. |
 
 ### May change
 

@@ -3,6 +3,12 @@
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- .NET 11 support. The library, the CLI, the tests and the samples now also target net11.0, next to net8.0 and net10.0. The build uses the .NET 11 SDK, and CI runs the net11.0 build and tests. ModelContextProtocol stays at 2.4.0.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added

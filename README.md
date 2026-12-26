@@ -15,7 +15,7 @@ A .NET test kit for C# MCP server testing, for servers built with the [MCP C# SD
 - **`mcpprobe conform`** wraps the official MCP protocol conformance suite (Node required) against a server over HTTP. See [conform: the official conformance suite](#conform-the-official-conformance-suite).
 - **GitHub Action.** The `McpProbe tool surface check` Action installs `McpProbe.Cli` and runs `diff` and `lint` in CI. See [GitHub Actions](#github-actions).
 
-Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8 and .NET 10, on ModelContextProtocol 2.4.0.
+Works with any test framework: failures are plain `McpProbeAssertionException`s. Targets .NET 8, .NET 10 and .NET 11, on ModelContextProtocol 2.4.0.
 
 > Status: 1.1.0 on NuGet. The public surface in the [Compatibility](https://github.com/ShmueLior/mcpprobe/blob/main/docs/compatibility.md) page follows semver from here.
 
@@ -293,7 +293,7 @@ mcpprobe lint     --http http://localhost:5000/sse --transport sse --bearer-env 
 
 For authenticated HTTP servers, `--bearer-env <VAR>` sends `Authorization: Bearer <value>` with the value read from the environment variable `VAR`, and `--header-env 'Name: VAR'` does the same for any header. Unlike `--header "Authorization: Bearer $TOKEN"`, the token is not on the command line, so it doesn't end up in shell history or in a log that prints the command. If the same header comes from more than one of these, the order is `--header`, then `--header-env`, then `--bearer-env`, and the last one wins. A missing or empty variable is a usage error (exit `2`) that names the variable, never its value. The variable name is matched the way the operating system does (case-insensitive on Windows).
 
-The `mcpprobe` tool is packed for net8.0 and net10.0 (`RollForward=Major`), so a .NET 8 or .NET 10 runtime must be installed. An SDK is also needed if the `--stdio` command is `dotnet run`. If the apphost errors with "You must install .NET to run this application" even though `dotnet` works, set `DOTNET_ROOT` to that install's root (the directory that contains `dotnet` and the `shared` folder).
+The `mcpprobe` tool is packed for net8.0, net10.0 and net11.0 (`RollForward=Major`), so a .NET 8, .NET 10 or .NET 11 runtime must be installed. On a machine that only has .NET 11, the net11.0 build runs. An SDK is also needed if the `--stdio` command is `dotnet run`. If the apphost errors with "You must install .NET to run this application" even though `dotnet` works, set `DOTNET_ROOT` to that install's root (the directory that contains `dotnet` and the `shared` folder).
 
 `--http` already tries Streamable HTTP and falls back to legacy SSE. Use `--transport streamable-http` or `--transport sse` to pin a mode (`auto` is the default). Legacy SSE servers usually listen at `/sse` (and `/message`), not at the Streamable HTTP path. If the server maps MCP at a prefix such as `/mcp` and enables legacy SSE, the C# SDK places those endpoints under the prefix (`/mcp/sse` and `/mcp/message`). There is no WebSocket transport.
 
@@ -359,7 +359,7 @@ To keep the files from a CI run, upload them as an artifact. `if: always()` keep
 
 This is the .NET / NuGet McpProbe Action from [`ShmueLior/mcpprobe`](https://github.com/ShmueLior/mcpprobe). It is not the similarly named MCP security or health-check Actions on the GitHub Marketplace.
 
-The `McpProbe tool surface check` Action installs the same `McpProbe.Cli` version as the tag you pin, then runs `diff` and `lint`. It needs `actions/checkout`, `actions/setup-dotnet` (a .NET 8 or .NET 10 SDK), and your server already built. Reports go to the job summary.
+The `McpProbe tool surface check` Action installs the same `McpProbe.Cli` version as the tag you pin, then runs `diff` and `lint`. It needs `actions/checkout`, `actions/setup-dotnet` (a .NET 8, .NET 10 or .NET 11 SDK), and your server already built. Reports go to the job summary.
 
 Pin an exact release tag that includes the Action (0.3.0-preview or later), for example `ShmueLior/mcpprobe@v1.1.0`. Do not pin `@main`. There is no supported floating `@v0` or `@v1` tag.
 
@@ -543,7 +543,7 @@ mcp-tool-surface:
     MCPPROBE_BASELINE: mcp-tools.json
 ```
 
-`include: remote` pins whatever ref is in the URL (`v1.1.0` above, the first release tag that contains this file). Pin both the URL and `MCPPROBE_REF` to a release tag, not `main`. The job clones McpProbe at `MCPPROBE_REF` and runs the same `action/run.sh` script as the Action and the Azure Pipelines template, so it takes the same `MCPPROBE_*` variables, including `MCPPROBE_STRICT`, `MCPPROBE_TRANSPORT`, `MCPPROBE_REPORT`, `MCPPROBE_CONFIG`, `MCPPROBE_LINT_BASELINE`, `MCPPROBE_BEARER_ENV`, `MCPPROBE_HEADER_ENV` and `MCPPROBE_TOOL`. It needs bash, git and a .NET 8 or .NET 10 SDK on `PATH` (the `dotnet/sdk` image above, or install one in `before_script`). The job does not publish an artifact by default; add that in your own job if you set `MCPPROBE_REPORT`:
+`include: remote` pins whatever ref is in the URL (`v1.1.0` above, the first release tag that contains this file). Pin both the URL and `MCPPROBE_REF` to a release tag, not `main`. The job clones McpProbe at `MCPPROBE_REF` and runs the same `action/run.sh` script as the Action and the Azure Pipelines template, so it takes the same `MCPPROBE_*` variables, including `MCPPROBE_STRICT`, `MCPPROBE_TRANSPORT`, `MCPPROBE_REPORT`, `MCPPROBE_CONFIG`, `MCPPROBE_LINT_BASELINE`, `MCPPROBE_BEARER_ENV`, `MCPPROBE_HEADER_ENV` and `MCPPROBE_TOOL`. It needs bash, git and a .NET 8, .NET 10 or .NET 11 SDK on `PATH` (the `dotnet/sdk` image above, or install one in `before_script`). The job does not publish an artifact by default; add that in your own job if you set `MCPPROBE_REPORT`:
 
 ```yaml
   variables:

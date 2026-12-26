@@ -32,10 +32,10 @@ internal static class CliApp
         {
             foreach (var error in parse.Errors)
             {
-                await stderr.WriteLineAsync(error.Message).ConfigureAwait(false);
+                await stderr.WriteLineAsync(error.Message.AsMemory(), cancellationToken).ConfigureAwait(false);
             }
 
-            await stderr.WriteLineAsync("Run 'mcpprobe --help' for usage.").ConfigureAwait(false);
+            await stderr.WriteLineAsync("Run 'mcpprobe --help' for usage.".AsMemory(), cancellationToken).ConfigureAwait(false);
             return ExitCodes.Error;
         }
 
